@@ -56,6 +56,10 @@
   .srch{margin:0 0 12px}
   .srch input{width:100%;box-sizing:border-box;background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--tx);font:inherit;padding:11px 14px}
   .srch input:focus{outline:0;border-color:var(--acc)}
+  .wins{display:flex;gap:6px;overflow-x:auto;margin:8px 0 0;padding-bottom:2px;scrollbar-width:none}
+  .wins::-webkit-scrollbar{display:none}
+  .wbtn{flex:0 0 auto;background:var(--card);border:1px solid var(--line);color:var(--mut);font:inherit;font-size:13px;padding:6px 12px;border-radius:999px;cursor:pointer}
+  .wbtn.on{background:var(--acc);border-color:var(--acc);color:#0b0d12;font-weight:700}
   .found{color:var(--mut);font-size:12px;margin:4px 0 8px}
   details.bb{margin-top:8px}
   .bbh{font-size:12px;color:var(--mut);margin:10px 0 6px}
@@ -115,7 +119,8 @@
 <div class="wrap">
   <header><h1>Previsões</h1><button class="perf" id="perf" type="button">Desempenho</button><small id="today"></small></header>
   <nav class="days" id="days" aria-label="Dias"></nav>
-  <div class="srch" id="search"><input id="q" type="search" placeholder="Pesquisar equipa ou liga…" autocomplete="off" aria-label="Pesquisar jogos"></div>
+  <div class="srch" id="search"><input id="q" type="search" placeholder="Pesquisar equipa ou liga…" autocomplete="off" aria-label="Pesquisar jogos">
+    <div class="wins" id="wins" role="group" aria-label="Filtrar por hora"></div></div>
   <div id="banner"></div>
   <div id="view"><div class="empty">A carregar…</div></div>
   <footer>
@@ -385,12 +390,34 @@
     });
   }
 
-  function showDay(back) {
-    setPerf(false); current = back; markBar();
+  var WINS = [[0, 'Todos'], [1, 'Em 1h'], [2, 'Em 2h'], [3, 'Em 3h'], [6, 'Em 6h'], [12, 'Em 12h'], [24, 'Em 24h']];
+  var win = 0;
+  function markWins() {
+    $('#wins').innerHTML = WINS.map(function (w) { return '<button type="button" class="wbtn' + (w[0] === win ? ' on' : '') + '" data-h="' + w[0] + '">' + w[1] + '</button>'; }).join('');
+    $('#wins').querySelectorAll('.wbtn').forEach(function (b) {
+      b.addEventListener('click', function () { win = Number(b.dataset.h); showDay(current > 0 ? 0 : current, true); });
+    });
+  }
+  // janela "daqui a N horas": junta hoje e amanhã (a janela pode passar da meia-noite) e fica só com jogos que ainda não começaram
+  function loadWindow() {
+    return Promise.all([loadDay(utcDay(0), false), loadDay(utcDay(-1), false)]).then(function (r) {
+      var now = Date.now(), end = now + win * 3600000, seen = {};
+      var ms = r[0].matches.concat(r[1].matches).filter(function (m) {
+        var t = Date.parse(m.startingAt);
+        if (m.finished || !(t >= now && t <= end) || seen[m.id]) return false;
+        seen[m.id] = 1; return true;
+      });
+      return { date: utcDay(0), matches: ms, win: win, missing: !ms.length && r[0].missing && r[1].missing };
+    });
+  }
+
+  function showDay(back, keepWin) {
+    if (!keepWin) win = 0;
+    setPerf(false); current = back; markBar(); markWins();
     var date = utcDay(back), past = back > 0;
     $('#view').innerHTML = '<div class="empty">A carregar…</div>';
     $('#search').style.display = past ? 'none' : '';
-    loadDay(date, past).then(function (d) {
+    (win > 0 && !past ? loadWindow() : loadDay(date, past)).then(function (d) {
       if (current !== back) return; // entretanto escolheste outro dia
       cache = { back: back, d: d };
       render();
@@ -488,17 +515,17 @@
     var back = cache.back, d = cache.d, date = utcDay(back), past = back > 0;
     {
       setBanner(DEMO ? DEMO_MSG : '');
-      var html = '<div class="day">' + esc(fmtDay(date)) + '</div>';
+      var html = '<div class="day">' + (d.win ? 'Próximas ' + d.win + (d.win === 1 ? ' hora' : ' horas') : esc(fmtDay(date))) + '</div>';
       if (!d.matches.length) {
         html += '<div class="empty" style="padding:22px 10px">' + (d.missing
           ? (back <= 0 ? 'Ainda não há dados para este dia.<br>Os ficheiros são gerados pelo GitHub Actions. Se acabaste de configurar, corre o workflow em <b>Actions &gt; Atualizar previsões &gt; Run workflow</b> e espera uns minutos.' : 'Não há dados guardados para este dia.')
-          : 'Sem jogos neste dia nas ligas disponíveis.') + '</div>';
+          : d.win ? 'Nenhum jogo começa nas próximas ' + d.win + (d.win === 1 ? ' hora' : ' horas') + '. Tenta uma janela maior.' : 'Sem jogos neste dia nas ligas disponíveis.') + '</div>';
         $('#view').innerHTML = html; return;
       }
       var q = past ? '' : plain($('#q').value);
       if (q) {
         var all = d.matches.length;
-        d = { matches: d.matches.filter(function (m) { return plain(m.home.name + ' ' + m.away.name + ' ' + m.league).indexOf(q) >= 0; }) };
+        d = { win: d.win, matches: d.matches.filter(function (m) { return plain(m.home.name + ' ' + m.away.name + ' ' + m.league).indexOf(q) >= 0; }) };
         if (!d.matches.length) { $('#view').innerHTML = html + '<div class="empty" style="padding:22px 10px">Nenhum jogo encontrado para “' + esc($('#q').value.trim()) + '” (' + all + ' jogos neste dia).</div>'; return; }
         html += '<div class="found">' + d.matches.length + (d.matches.length === 1 ? ' jogo encontrado' : ' jogos encontrados') + '</div>';
       }
