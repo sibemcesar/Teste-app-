@@ -63,6 +63,16 @@
   .cp{cursor:pointer;-webkit-tap-highlight-color:rgba(255,255,255,.12)}
   .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--acc);color:#0b0d12;font-weight:700;font-size:13px;
          padding:9px 16px;border-radius:999px;max-width:86vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;z-index:50;box-shadow:0 4px 18px rgba(0,0,0,.35)}
+  .safebtn{width:100%;margin-top:8px;background:var(--card);border:1px solid var(--acc);color:var(--acc);font:inherit;font-weight:700;padding:10px;border-radius:12px;cursor:pointer}
+  .safebtn.on{background:var(--acc);color:#0b0d12}
+  .safe{margin-top:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+  .safe h3{margin:0 0 6px;font-size:14px}
+  .safe .tg{display:flex;gap:6px;margin:6px 0 10px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--mut)}
+  .safe .leg{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 0;border-top:1px solid var(--line);font-size:13px}
+  .safe .leg.off{opacity:.45}
+  .safe .leg small{color:var(--mut);font-size:11px}
+  .safe .leg b{text-align:right;white-space:nowrap}
+  .safe .tot{margin-top:8px;padding-top:8px;border-top:2px solid var(--acc);font-size:14px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
   .found{color:var(--mut);font-size:12px;margin:4px 0 8px}
   details.bb{margin-top:8px}
   .bbh{font-size:12px;color:var(--mut);margin:10px 0 6px}
@@ -123,7 +133,8 @@
   <header><h1>Previsões</h1><button class="perf" id="perf" type="button">Desempenho</button><small id="today"></small></header>
   <nav class="days" id="days" aria-label="Dias"></nav>
   <div class="srch" id="search"><input id="q" type="search" placeholder="Pesquisar equipa ou liga…" autocomplete="off" aria-label="Pesquisar jogos">
-    <div class="wins" id="wins" role="group" aria-label="Filtrar por hora"></div></div>
+    <div class="wins" id="wins" role="group" aria-label="Filtrar por hora"></div>
+    <button type="button" class="safebtn" id="safeBtn">Múltipla segura</button><div id="safe" hidden></div></div>
   <div id="banner"></div>
   <div id="view"><div class="empty">A carregar…</div></div>
   <footer>
@@ -393,6 +404,67 @@
     });
   }
 
+  // ---------- múltipla segura: a opção mais provável de cada jogo, juntas até a chance combinada cair do mínimo escolhido ----------
+  var SAFE_KEYS = { dc: 1, ou: 1, th: 1, ta: 1, '1x2': 1, btts: 1 }; // só mercados de golos/resultado (escanteios e cartões ainda não têm histórico)
+  var safeOn = false, safeTarget = 0.8, calBins = null;
+  function loadCal() {
+    if (calBins !== null) return Promise.resolve();
+    if (DEMO) { calBins = []; return Promise.resolve(); }
+    return fetch(DATA_BASE + 'desempenho.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { calBins = (j && j.all && j.all.bins) || []; }).catch(function () { calBins = []; });
+  }
+  // taxa de acerto real do histórico nesta faixa de probabilidade (precisa de amostra grande); fica-se sempre com o mais baixo dos dois
+  function calibrated(pr) {
+    var r = null;
+    (calBins || []).forEach(function (b) { if (pr >= b.from && pr < b.to && b.n >= 100) r = b.hits / b.n; });
+    return r === null ? pr : Math.min(pr, r);
+  }
+  function safeLegs() {
+    var now = Date.now(), legs = [];
+    if (!cache) return legs;
+    cache.d.matches.forEach(function (m) {
+      var p = norm(m.prediction);
+      if (m.finished || !p || !p.groups || Date.parse(m.startingAt) < now) return;
+      var best = null;
+      p.groups.forEach(function (g) {
+        if (!SAFE_KEYS[g.key]) return;
+        (g.options || []).forEach(function (o) {
+          var e = calibrated(o.prob);
+          if (!best || e > best.e || (e === best.e && o.prob > best.prob)) best = { e: e, prob: o.prob, label: g.label + ': ' + o.label, m: m };
+        });
+      });
+      if (best) legs.push(best);
+    });
+    return legs.sort(function (a, b) { return b.e - a.e; }).slice(0, 10);
+  }
+  function safeRender() {
+    var box = $('#safe'), btn = $('#safeBtn');
+    btn.classList.toggle('on', safeOn); box.hidden = !safeOn;
+    if (!safeOn) return;
+    var legs = safeLegs();
+    if (!legs.length) { box.innerHTML = '<h3>Múltipla segura</h3><div class="note">Não há jogos com previsão por acontecer nesta vista.</div>'; return; }
+    var cum = 1, n = 0, cums = legs.map(function (l) { cum *= l.e; return cum; });
+    cums.forEach(function (c, i) { if (c >= safeTarget) n = i + 1; });
+    var take = n || 1, ok = n > 0;
+    var rows = legs.map(function (l, i) {
+      return '<div class="leg' + (i < take ? '' : ' off') + '"><div>' + esc(l.m.home.name) + ' vs ' + esc(l.m.away.name) + '<br><small>' + esc(hhmm(l.m.startingAt)) + ' · ' + esc(l.label) + '</small></div>' +
+        '<b>' + pct(l.e) + '<br><small>odd ' + oddOf(l.e) + '</small></b></div>';
+    }).join('');
+    var tg = [0.7, 0.8, 0.9].map(function (t) { return '<button type="button" class="wbtn sT' + (t === safeTarget ? ' on' : '') + '" data-t="' + t + '">' + Math.round(t * 100) + '%</button>'; }).join('');
+    var tot = cums[take - 1];
+    box.innerHTML = '<h3>Múltipla segura</h3><div class="note" style="margin:0">Em cada jogo escolho a opção mais fácil de acontecer e junto os jogos até a chance combinada ficar acima do mínimo.</div>' +
+      '<div class="tg">Chance mínima: ' + tg + '</div>' + rows +
+      '<div class="tot"><span>' + (ok ? take + (take === 1 ? ' jogo' : ' jogos') + ' · chance combinada <b>' + pct(tot) + '</b>' : 'Nenhuma combinação chega a ' + Math.round(safeTarget * 100) + '%. A mais segura é 1 jogo: <b>' + pct(tot) + '</b>') +
+      '</span><span>odd justa ' + oddOf(tot) + '</span></div>' +
+      '<button type="button" class="wbtn" id="safeCopy" style="margin-top:8px">Copiar seleção</button>' +
+      '<p class="note">As chances são as do modelo, ajustadas para baixo pelo que cada faixa acertou de verdade no histórico. Os jogos são tratados como independentes. Quanto mais jogos, menor a chance, e as casas pagam pouco por opções muito seguras. Nada é garantido.</p>';
+    box.querySelectorAll('.sT').forEach(function (b) { b.addEventListener('click', function () { safeTarget = Number(b.dataset.t); safeRender(); }); });
+    $('#safeCopy').addEventListener('click', function () {
+      var t = legs.slice(0, take).map(function (l, i) { return (i + 1) + ') ' + l.m.home.name + ' vs ' + l.m.away.name + ' — ' + l.label + ' (' + pct(l.e) + ')'; }).join('\n') + '\nChance combinada: ' + pct(tot);
+      copyText(t).then(function (ok2) { toast(ok2 ? 'Seleção copiada' : 'Não foi possível copiar'); });
+    });
+  }
+
   var WINS = [[0, 'Todos'], [1, 'Em 1h'], [2, 'Em 2h'], [3, 'Em 3h'], [6, 'Em 6h'], [12, 'Em 12h'], [24, 'Em 24h']];
   var win = 0;
   function markWins() {
@@ -515,6 +587,7 @@
 
   function render() {
     if (!cache) return;
+    if (safeOn) safeRender();
     var back = cache.back, d = cache.d, date = utcDay(back), past = back > 0;
     {
       setBanner(DEMO ? DEMO_MSG : '');
@@ -589,6 +662,7 @@
     var t = el.getAttribute('data-copy');
     copyText(t).then(function (ok) { toast(ok ? 'Copiado: ' + t : 'Não foi possível copiar'); });
   });
+  $('#safeBtn').addEventListener('click', function () { safeOn = !safeOn; if (safeOn) loadCal().then(safeRender); else safeRender(); });
   $('#q').addEventListener('input', function () { if (!perfOn) render(); });
   $('#perf').addEventListener('click', function () { if (perfOn) showDay(current); else showStats(); });
   buildBar();
