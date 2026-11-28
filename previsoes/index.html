@@ -60,6 +60,9 @@
   .wins::-webkit-scrollbar{display:none}
   .wbtn{flex:0 0 auto;background:var(--card);border:1px solid var(--line);color:var(--mut);font:inherit;font-size:13px;padding:6px 12px;border-radius:999px;cursor:pointer}
   .wbtn.on{background:var(--acc);border-color:var(--acc);color:#0b0d12;font-weight:700}
+  .cp{cursor:pointer;-webkit-tap-highlight-color:rgba(255,255,255,.12)}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--acc);color:#0b0d12;font-weight:700;font-size:13px;
+         padding:9px 16px;border-radius:999px;max-width:86vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;z-index:50;box-shadow:0 4px 18px rgba(0,0,0,.35)}
   .found{color:var(--mut);font-size:12px;margin:4px 0 8px}
   details.bb{margin-top:8px}
   .bbh{font-size:12px;color:var(--mut);margin:10px 0 6px}
@@ -361,9 +364,9 @@
       }
     }
     return '<div class="card"><div class="top"><span>' + esc(hhmm(m.startingAt)) + '</span><span>' + (m.finished ? 'terminado' : '') + '</span></div>' +
-      '<div class="teams"><div class="team">' + crest(m.home) + '<span>' + esc(m.home.name) + '</span></div>' +
-      '<div class="mid">' + esc(mid) + '</div>' +
-      '<div class="team">' + crest(m.away) + '<span>' + esc(m.away.name) + '</span></div></div>' + tipHtml + rows + '</div>';
+      '<div class="teams"><div class="team">' + crest(m.home) + '<span class="cp" data-copy="' + esc(m.home.name) + '">' + esc(m.home.name) + '</span></div>' +
+      '<div class="mid cp" data-copy="' + esc(m.home.name + ' vs ' + m.away.name) + '">' + esc(mid) + '</div>' +
+      '<div class="team">' + crest(m.away) + '<span class="cp" data-copy="' + esc(m.away.name) + '">' + esc(m.away.name) + '</span></div></div>' + tipHtml + rows + '</div>';
   }
 
   function setBanner(msg) { $('#banner').innerHTML = msg ? '<div class="banner">' + msg + '</div>' : ''; }
@@ -565,6 +568,27 @@
   }
 
   $('#today').textContent = new Date().toLocaleDateString('pt-PT', { day: 'numeric', month: 'short' });
+  // toque no nome de uma equipa copia o nome; toque no "vs" copia "Casa vs Fora"
+  var toastT;
+  function toast(t) {
+    var e = document.getElementById('toast');
+    if (!e) { e = document.createElement('div'); e.id = 'toast'; e.className = 'toast'; e.setAttribute('role', 'status'); document.body.appendChild(e); }
+    e.textContent = t; e.style.display = '';
+    clearTimeout(toastT); toastT = setTimeout(function () { e.style.display = 'none'; }, 1800);
+  }
+  function copyText(t) {
+    var fallback = function () {
+      var a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0;top:0'; document.body.appendChild(a);
+      a.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) {} document.body.removeChild(a); return ok;
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t).then(function () { return true; }, function () { return fallback(); });
+    return Promise.resolve(fallback());
+  }
+  $('#view').addEventListener('click', function (ev) {
+    var el = ev.target.closest && ev.target.closest('.cp'); if (!el) return;
+    var t = el.getAttribute('data-copy');
+    copyText(t).then(function (ok) { toast(ok ? 'Copiado: ' + t : 'Não foi possível copiar'); });
+  });
   $('#q').addEventListener('input', function () { if (!perfOn) render(); });
   $('#perf').addEventListener('click', function () { if (perfOn) showDay(current); else showStats(); });
   buildBar();
