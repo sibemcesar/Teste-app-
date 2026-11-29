@@ -191,7 +191,7 @@ async function teamXg(teamId, seasonId) {
 // Contexto do jogo: plantéis (valor de mercado), lesões/suspensões e onze inicial. Um pedido por equipa/jogo, em cache (data/contexto.json).
 const ctx = { sq: new Map(), inj: new Map(), lu: new Map() };
 let ctxDirty = false;
-const bud = { sq: Number(process.env.SQUAD_BUDGET) || 40, inj: Number(process.env.INJURY_BUDGET) || 60, lu: process.env.LINEUPS === '1' ? Number(process.env.LINEUP_BUDGET) || 20 : 0 }; // onze confirmado: desligado por defeito (LINEUPS=1 liga)
+const bud = { sq: Number(process.env.SQUAD_BUDGET) || 40, inj: Number(process.env.INJURY_BUDGET) || 60, lu: process.env.LINEUPS === '0' ? 0 : Number(process.env.LINEUP_BUDGET) || 40 }; // onze confirmado: ligado (LINEUPS=0 desliga)
 const SQ_TTL = 7 * 86400000, INJ_TTL = 24 * 3600000, LU_TTL = 20 * 60000;
 const loadCtxCache = (obj) => { for (const k of ['sq', 'inj', 'lu']) for (const [id, v] of Object.entries((obj && obj[k]) || {})) ctx[k].set(id, v); };
 const dumpCtxCache = () => {

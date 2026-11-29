@@ -132,6 +132,6 @@ Não corrige tudo: só afina médias de golos. Se o modelo for otimista por caus
 Estimativa em regime normal: cerca de 40 000 pedidos por mês (limite do plano: 100 000). Por função:
 - **Essencial** (sempre): lista de jogos, histórico das equipas, xG (cache 3 dias), escanteios/cartões dos jogos (cache permanente).
 - **Opcional** (só com a quota mensal acima de 40%): odds (≤ 50/execução, cache 8 h, só jogos nas próximas 24 h), árbitro (≤ 40, cache 24 h, próximas 24 h), lesões/suspensões (≤ 60, cache 24 h, próximas 24 h), plantéis (≤ 40, cache 7 dias), classificações (≤ 40, cache 24 h).
-- **Desligado por defeito:** onze confirmado (`LINEUPS=1` liga; ≤ 20 pedidos por execução).
+- **Onze confirmado:** ligado (`LINEUPS=0` desliga; ≤ 40 pedidos por execução). Só pede nos 100 minutos antes do jogo; cada onze confirmado custa 1 pedido (+ o recálculo da previsão). Precisa de execuções frequentes: o GitHub tem corrido a Action de 6 em 6 a 8 horas, por isso o `cron` usa minutos fora de hora (17 e 47). Para execuções fiáveis de 30 em 30 minutos é preciso um disparador externo (ex.: cron-job.org a chamar `workflow_dispatch`).
 - **Preenchimento de dias antigos:** 21 dias, 2 por execução, ≤ 400 pedidos por execução e só com mais de 50 000 pedidos sobrando.
 - **Teto por execução:** `MAX_REQUESTS` = 1200.

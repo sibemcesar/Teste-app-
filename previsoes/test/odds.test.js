@@ -1,7 +1,7 @@
 'use strict';
 // Odds das casas: conversão para os nossos mercados e cache. Correr: node test/odds.test.js
 const assert = require('assert');
-process.env.STATSAPI_KEY = 'k'; process.env.LINEUPS = '1'; // liga o onze confirmado só neste teste
+process.env.STATSAPI_KEY = 'k'; 
 const S = require('../lib/providers/statsapi');
 
 const resp = { data: { match_id: 1, bookmakers: [

@@ -2,7 +2,7 @@ name: Atualizar previsões
 
 on:
   schedule:
-    - cron: '*/30 * * * *'
+    - cron: '17,47 * * * *'
   workflow_dispatch:
   # corre também quando o código do gerador muda (o relógio do GitHub atrasa muitas vezes)
   push:

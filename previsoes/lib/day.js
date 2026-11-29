@@ -45,7 +45,7 @@ async function buildDay(date, old) {
           const { home, away } = E.sides(f);
           const [sqH, sqA] = await Promise.all([P.squad(home.id), P.squad(away.id)]);
           if (!sqH || !sqA) return;
-          const lu = P.lineup && process.env.LINEUPS === '1' && E.kickoffTs(f) - Date.now() <= 100 * 60000 ? await P.lineup(f.id) : null;
+          const lu = P.lineup && process.env.LINEUPS !== '0' && E.kickoffTs(f) - Date.now() <= 100 * 60000 ? await P.lineup(f.id) : null;
           const [iH, iA] = lu ? [null, null] : await Promise.all([P.injured(home.id), P.injured(away.id)]);
           if (!lu && (iH === undefined || iA === undefined)) return; // sem dados de ausências
           const h = E.absence(sqH, iH, lu && lu.home), a = E.absence(sqA, iA, lu && lu.away);
