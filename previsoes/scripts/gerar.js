@@ -73,12 +73,12 @@ async function main() {
   // i negativo = dias futuros: amanhã (-1) e depois de amanhã (-2). i = 0 é hoje, 1..7 são os dias passados.
   // Mais para trás (8..7+BACKFILL_DAYS) preenche-se aos poucos, no máximo BACKFILL_PER_RUN dias por execução: mais jogos terminados
   // = mais dados para o modelo aprender. São previsões calculadas depois dos jogos (sem espreitar o resultado) e não contam como "antes do jogo".
-  const backDays = process.env.BACKFILL_DAYS === undefined ? 30 : Number(process.env.BACKFILL_DAYS) || 0;
+  const backDays = process.env.BACKFILL_DAYS === undefined ? 21 : Number(process.env.BACKFILL_DAYS) || 0;
   const perRun = process.env.BACKFILL_PER_RUN === undefined ? 2 : Number(process.env.BACKFILL_PER_RUN) || 0;
   let filled = 0;
   // Proteção da quota mensal da API: o preenchimento só corre com a quota folgada e tem um teto de pedidos por execução;
   // com a quota quase no fim, só se atualizam hoje, amanhã e depois de amanhã.
-  const backMaxReq = process.env.BACKFILL_MAX_REQUESTS === undefined ? 600 : Number(process.env.BACKFILL_MAX_REQUESTS) || 0;
+  const backMaxReq = process.env.BACKFILL_MAX_REQUESTS === undefined ? 400 : Number(process.env.BACKFILL_MAX_REQUESTS) || 0;
   const backMinQuota = Number(process.env.BACKFILL_MIN_QUOTA) || 50000; // pedidos que têm de sobrar para se preencher
   const reqs = () => (prov && prov.requestsUsed ? prov.requestsUsed() : 0);
   const startReqs = reqs();
@@ -117,7 +117,7 @@ async function main() {
     if (sdump && JSON.stringify(sdump) !== JSON.stringify(readJson(stFile))) fs.writeFileSync(stFile, JSON.stringify(sdump) + '\n');
     if (prov.standings) {
       const q0 = prov.quotaInfo();
-      if (!(q0 && q0.limit && q0.remaining < 0.3 * q0.limit)) {
+      if (!(q0 && q0.limit && q0.remaining < 0.4 * q0.limit)) {
         try { for (const [cid, v] of leaguesSeen) await prov.standings(cid, v.sid, v.name); } catch (e) { console.warn('classificações:', e.message); }
       }
       const cdump = prov.dumpStandingsCache();

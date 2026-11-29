@@ -127,3 +127,11 @@ Não corrige tudo: só afina médias de golos. Se o modelo for otimista por caus
 - No modelo (`absAtt`, `absDef`, em `engine.applyAbs`): ataque que falta reduz os golos esperados da equipa; defesa que falta aumenta os do adversário. Os pesos ficam em 0 até a aprendizagem (≥ 150 jogos com ausências, ganho > 2 erros-padrão) provar que ajuda. Cada previsão guarda as ausências (`ab`) e as médias antes delas (`ab.l0`).
 - O jogo por acontecer é recalculado quando a lista de ausentes muda ou quando o onze é confirmado. No cartão aparece quem falta.
 - Limite: só ligas com valor de mercado no plantel têm efeito; sem esses dados nada muda.
+
+## Gasto de pedidos (resumo e limites atuais)
+Estimativa em regime normal: cerca de 40 000 pedidos por mês (limite do plano: 100 000). Por função:
+- **Essencial** (sempre): lista de jogos, histórico das equipas, xG (cache 3 dias), escanteios/cartões dos jogos (cache permanente).
+- **Opcional** (só com a quota mensal acima de 40%): odds (≤ 50/execução, cache 8 h, só jogos nas próximas 24 h), árbitro (≤ 40, cache 24 h, próximas 24 h), lesões/suspensões (≤ 60, cache 24 h, próximas 24 h), plantéis (≤ 40, cache 7 dias), classificações (≤ 40, cache 24 h).
+- **Desligado por defeito:** onze confirmado (`LINEUPS=1` liga; ≤ 20 pedidos por execução).
+- **Preenchimento de dias antigos:** 21 dias, 2 por execução, ≤ 400 pedidos por execução e só com mais de 50 000 pedidos sobrando.
+- **Teto por execução:** `MAX_REQUESTS` = 1200.

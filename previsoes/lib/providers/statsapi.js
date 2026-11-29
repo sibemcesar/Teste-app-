@@ -25,7 +25,7 @@ const squash = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/
 const DAY = 86400000;
 let quota = null;
 let reqCount = 0; // pedidos feitos nesta execução
-const MAX_REQUESTS = Number(process.env.MAX_REQUESTS) || 2000; // teto duro por execução (protege a quota mensal)
+const MAX_REQUESTS = Number(process.env.MAX_REQUESTS) || 1200; // teto duro por execução (protege a quota mensal)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function get(path, params) {
@@ -165,7 +165,7 @@ async function pool() {
 }
 
 // xG por jogo de uma equipa na época (1 pedido por equipa). Guarda em cache 24 h, também entre execuções (data/xg-equipas.json).
-const XG_TTL = 24 * 3600 * 1000;
+const XG_TTL = 72 * 3600 * 1000; // o xG da época muda devagar: 3 dias chegam
 const xgCache = new Map(); // "equipa|época" → { t, f, a, n } ou { t, none: true }
 let xgDirty = false;
 const loadXgCache = (obj) => { for (const [k, v] of Object.entries(obj || {})) xgCache.set(k, v); };
@@ -191,8 +191,8 @@ async function teamXg(teamId, seasonId) {
 // Contexto do jogo: plantéis (valor de mercado), lesões/suspensões e onze inicial. Um pedido por equipa/jogo, em cache (data/contexto.json).
 const ctx = { sq: new Map(), inj: new Map(), lu: new Map() };
 let ctxDirty = false;
-const bud = { sq: Number(process.env.SQUAD_BUDGET) || 60, inj: Number(process.env.INJURY_BUDGET) || 80, lu: Number(process.env.LINEUP_BUDGET) || 30 };
-const SQ_TTL = 7 * 86400000, INJ_TTL = 12 * 3600000, LU_TTL = 20 * 60000;
+const bud = { sq: Number(process.env.SQUAD_BUDGET) || 40, inj: Number(process.env.INJURY_BUDGET) || 60, lu: process.env.LINEUPS === '1' ? Number(process.env.LINEUP_BUDGET) || 20 : 0 }; // onze confirmado: desligado por defeito (LINEUPS=1 liga)
+const SQ_TTL = 7 * 86400000, INJ_TTL = 24 * 3600000, LU_TTL = 20 * 60000;
 const loadCtxCache = (obj) => { for (const k of ['sq', 'inj', 'lu']) for (const [id, v] of Object.entries((obj && obj[k]) || {})) ctx[k].set(id, v); };
 const dumpCtxCache = () => {
   if (!ctxDirty) return null;
@@ -265,9 +265,9 @@ async function lineup(matchId) {
 }
 
 // Árbitro de cada jogo por acontecer (um pedido por jogo, em cache: data/arbitros.json). Serve para os cartões e para mostrar no app.
-const REF_TTL_FOUND = 12 * 3600 * 1000, REF_TTL_NONE = 3 * 3600 * 1000; // o árbitro costuma ser nomeado perto do jogo
+const REF_TTL_FOUND = 24 * 3600 * 1000, REF_TTL_NONE = 6 * 3600 * 1000; // o árbitro costuma ser nomeado perto do jogo
 const refCache = new Map(); // match id → { t, r } ou { t, none }
-let refDirty = false, refBudget = Number(process.env.REFEREE_BUDGET) || 60;
+let refDirty = false, refBudget = Number(process.env.REFEREE_BUDGET) || 40;
 const loadRefereeCache = (obj) => { for (const [k, v] of Object.entries(obj || {})) refCache.set(k, v); };
 const dumpRefereeCache = () => {
   if (!refDirty) return null;
@@ -298,7 +298,7 @@ async function referee(matchId) {
 }
 
 // Classificação de cada liga (um pedido por liga, em cache de 12 h, também entre execuções: data/classificacoes.json)
-const ST_TTL = 12 * 3600 * 1000;
+const ST_TTL = 24 * 3600 * 1000;
 const stCache = new Map(); // competition_id → { t, sid, name, rows }
 let stDirty = false, stBudget = Number(process.env.STANDINGS_BUDGET) || 40;
 const loadStandingsCache = (obj) => { for (const [k, v] of Object.entries(obj || {})) stCache.set(k, v); };
@@ -327,9 +327,9 @@ async function standings(cid, sid, name) {
 
 // Odds das casas de apostas (Pinnacle de preferência, senão Bet365) para jogos por acontecer. Um pedido por jogo, em cache (data/odds-jogos.json).
 // Só serve para comparar com a odd justa do modelo: não altera as previsões.
-const ODDS_TTL = (Number(process.env.ODDS_TTL_HOURS) || 6) * 3600 * 1000;
+const ODDS_TTL = (Number(process.env.ODDS_TTL_HOURS) || 8) * 3600 * 1000;
 const oddsCache = new Map(); // id → { t, o } ou { t, none: true }
-let oddsDirty = false, oddsBudget = Number(process.env.ODDS_BUDGET) || 60; // pedidos de odds por execução
+let oddsDirty = false, oddsBudget = Number(process.env.ODDS_BUDGET) || 50; // pedidos de odds por execução
 const loadOddsCache = (obj) => { for (const [k, v] of Object.entries(obj || {})) oddsCache.set(k, v); };
 const dumpOddsCache = () => {
   if (!oddsDirty) return null;

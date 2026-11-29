@@ -1,4 +1,6 @@
 'use strict';
+// extras opcionais (odds, árbitro, ausências, classificações) só correm com a quota mensal acima de 40%; o essencial (jogos, histórico, xG) continua sempre
+const OPT_QUOTA = 0.4;
 // Constrói as previsões de um dia. Usado pelo gerador (GitHub Actions) e, opcionalmente, pela função da Vercel.
 // A fonte de dados escolhe-se pelas variáveis de ambiente: FOOTBALLDATA_TOKEN (football-data.org) tem prioridade;
 // se não existir, usa SPORTMONKS_API_TOKEN (Sportmonks).
@@ -25,8 +27,8 @@ async function buildDay(date, old) {
   const refMap = new Map();
   if (P.referee) {
     const q = P.quotaInfo && P.quotaInfo();
-    if (!(q && q.limit && q.remaining < 0.3 * q.limit)) {
-      const up = fixtures.filter((f) => !(f.state && SKIP.has(f.state.short_name)) && !E.isFinished(f) && E.kickoffTs(f) > Date.now());
+    if (!(q && q.limit && q.remaining < OPT_QUOTA * q.limit)) {
+      const up = fixtures.filter((f) => !(f.state && SKIP.has(f.state.short_name)) && !E.isFinished(f) && E.kickoffTs(f) > Date.now() && E.kickoffTs(f) <= Date.now() + 24 * 3600000);
       for (let i = 0; i < up.length; i += 6) {
         await Promise.allSettled(up.slice(i, i + 6).map(async (f) => { const r = await P.referee(f.id); if (r) refMap.set(f.id, r); }));
       }
@@ -36,14 +38,14 @@ async function buildDay(date, old) {
   const abMap = new Map();
   if (P.squad && P.injured) {
     const q = P.quotaInfo && P.quotaInfo();
-    if (!(q && q.limit && q.remaining < 0.3 * q.limit)) {
-      const up = fixtures.filter((f) => !(f.state && SKIP.has(f.state.short_name)) && !E.isFinished(f) && E.kickoffTs(f) > Date.now() && E.kickoffTs(f) <= Date.now() + 36 * 3600000);
+    if (!(q && q.limit && q.remaining < OPT_QUOTA * q.limit)) {
+      const up = fixtures.filter((f) => !(f.state && SKIP.has(f.state.short_name)) && !E.isFinished(f) && E.kickoffTs(f) > Date.now() && E.kickoffTs(f) <= Date.now() + 24 * 3600000);
       for (let i = 0; i < up.length; i += 4) {
         await Promise.allSettled(up.slice(i, i + 4).map(async (f) => {
           const { home, away } = E.sides(f);
           const [sqH, sqA] = await Promise.all([P.squad(home.id), P.squad(away.id)]);
           if (!sqH || !sqA) return;
-          const lu = P.lineup && E.kickoffTs(f) - Date.now() <= 100 * 60000 ? await P.lineup(f.id) : null;
+          const lu = P.lineup && process.env.LINEUPS === '1' && E.kickoffTs(f) - Date.now() <= 100 * 60000 ? await P.lineup(f.id) : null;
           const [iH, iA] = lu ? [null, null] : await Promise.all([P.injured(home.id), P.injured(away.id)]);
           if (!lu && (iH === undefined || iA === undefined)) return; // sem dados de ausências
           const h = E.absence(sqH, iH, lu && lu.home), a = E.absence(sqA, iA, lu && lu.away);
@@ -120,9 +122,9 @@ async function buildDay(date, old) {
     }
     // odds das casas (só jogos que ainda não começaram, e só com a quota mensal folgada)
     let odds = null;
-    if (P.matchOdds && !finished && kick > Date.now()) {
+    if (P.matchOdds && !finished && kick > Date.now() && kick <= Date.now() + 24 * 3600000) {
       const q = P.quotaInfo && P.quotaInfo();
-      if (!(q && q.limit && q.remaining < 0.3 * q.limit)) odds = await P.matchOdds(f.id);
+      if (!(q && q.limit && q.remaining < OPT_QUOTA * q.limit)) odds = await P.matchOdds(f.id);
     }
     const formStr = (rows) => rows.slice(0, 5).map((r) => (r.gf > r.ga ? 'V' : r.gf === r.ga ? 'E' : 'D'));
 
