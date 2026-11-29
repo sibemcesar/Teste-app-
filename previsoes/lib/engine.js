@@ -15,11 +15,13 @@ const DEFAULTS = Object.freeze({
   half1Share: 0.45, // fração dos golos que acontecem na 1.ª parte
   leagueAvg: 1.35, // média de golos por equipa
   xgWeight: 0.5, // peso do xG da época (estatísticas dos jogos) face aos golos recentes, quando há xG das duas equipas
+  dcRho: 0, // Dixon-Coles: <0 = mais 0-0 e 1-1, menos 1-0 e 0-1. Fica em 0 até o modelo provar, com os resultados, que ajuda (lib/learn.js)
+  adjStrength: 1, // 0 = ignora a qualidade dos adversários, 1 = ajuste completo pelos ratings das equipas
   bttsShift: 0, // correção (em logit) à probabilidade de ambas marcarem, aprendida dos resultados
   leagues: {}, // média própria de algumas ligas: { "Premier League": 1.5 }
 });
 // REV muda quando o modelo muda de forma: previsões de jogos que ainda não começaram são recalculadas.
-const REV = 4;
+const REV = 5;
 let PARAMS = { ...DEFAULTS };
 const setParams = (p) => { PARAMS = { ...DEFAULTS, ...(p || {}), leagues: { ...((p && p.leagues) || {}) } }; };
 const getParams = () => PARAMS;
@@ -61,7 +63,7 @@ function formOf(teamId, fixtures, limit = 6) {
       if (!home || !away || !g) return null;
       const isHome = home.id === teamId;
       if (!isHome && away.id !== teamId) return null;
-      return { id: f.id, home: isHome, ts: kickoffTs(f), gf: isHome ? g.home : g.away, ga: isHome ? g.away : g.home };
+      return { id: f.id, opp: (isHome ? away : home).id, home: isHome, ts: kickoffTs(f), gf: isHome ? g.home : g.away, ga: isHome ? g.away : g.home };
     })
     .filter(Boolean)
     .sort((x, y) => y.ts - x.ts)
@@ -75,6 +77,56 @@ function pmf(lambda, max) {
 }
 
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+
+// Ratings de ataque e defesa de cada equipa, a partir de um conjunto de jogos terminados (ex.: os históricos já carregados).
+// att > 1 = marca mais do que a média da liga; def > 1 = sofre mais (defesa fraca). Encolhidos para 1 quando há poucos jogos.
+function teamRatings(fixtures, K = 4) {
+  const games = [];
+  const seen = new Set();
+  const lg = new Map(); // média de golos em casa / fora por liga
+  for (const f of fixtures || []) {
+    if (!f || !isFinished(f) || seen.has(f.id)) continue;
+    const { home, away } = sides(f), g = goalsFrom(f);
+    if (!home || !away || !g) continue;
+    seen.add(f.id);
+    const name = (f.league && f.league.name) || '';
+    const L = lg.get(name) || { n: 0, h: 0, a: 0 };
+    L.n++; L.h += g.home; L.a += g.away; lg.set(name, L);
+    games.push({ h: home.id, a: away.id, gh: g.home, ga: g.away, L: name });
+  }
+  const mu = (name, side) => { const L = lg.get(name); return Math.max(0.3, L.n ? L[side] / L.n : 1.3); };
+  const att = new Map(), def = new Map(), cnt = new Map();
+  for (const x of games) for (const t of [x.h, x.a]) { att.set(t, 1); def.set(t, 1); cnt.set(t, (cnt.get(t) || 0) + 1); }
+  for (let it = 0; it < 12; it++) {
+    const gf = new Map(), ef = new Map(), ga = new Map(), ea = new Map();
+    const add = (m, k, v) => m.set(k, (m.get(k) || 0) + v);
+    for (const x of games) {
+      const mh = mu(x.L, 'h'), ma = mu(x.L, 'a');
+      add(gf, x.h, x.gh); add(ef, x.h, mh * def.get(x.a));
+      add(gf, x.a, x.ga); add(ef, x.a, ma * def.get(x.h));
+      add(ga, x.h, x.ga); add(ea, x.h, ma * att.get(x.a));
+      add(ga, x.a, x.gh); add(ea, x.a, mh * att.get(x.h));
+    }
+    for (const t of att.keys()) {
+      att.set(t, clamp((gf.get(t) + K) / (ef.get(t) + K), 0.5, 1.8));
+      def.set(t, clamp((ga.get(t) + K) / (ea.get(t) + K), 0.5, 1.8));
+    }
+  }
+  const out = new Map();
+  for (const t of att.keys()) out.set(t, { att: att.get(t), def: def.get(t), n: cnt.get(t) });
+  return out;
+}
+
+// Ajusta os golos de cada jogo recente pela qualidade do adversário: marcar a uma defesa fraca vale menos,
+// sofrer de um ataque forte vale menos. Devolve cópias (as originais servem para mostrar a forma).
+function adjustForm(rows, ratings, strength = PARAMS.adjStrength) {
+  if (!ratings || !strength) return rows;
+  return rows.map((r) => {
+    const q = ratings.get(r.opp);
+    if (!q || q.n < 4) return r;
+    return { ...r, gf: r.gf / (1 + strength * (q.def - 1)), ga: r.ga / (1 + strength * (q.att - 1)) };
+  });
+}
 
 // Golos esperados de cada equipa (ou null se faltarem dados)
 // xs (opcional) = estatísticas de xG por jogo da época: { h: {f, a, n}, a: {f, a, n} } (f = a favor, a = sofrido, n = jogos com xG)
@@ -109,7 +161,7 @@ function expectedGoals(formHome, formAway, league, xs) {
 }
 
 // Distribuição conjunta: lista de {h, a, h1, a1, p} = golos finais e ao intervalo de cada equipa
-function joint(lh, la, share = PARAMS.half1Share, shift = PARAMS.bttsShift) {
+function joint(lh, la, share = PARAMS.half1Share, shift = PARAMS.bttsShift, rho = PARAMS.dcRho) {
   const A1 = pmf(lh * share, N), B1 = pmf(la * share, N);
   const A2 = pmf(lh * (1 - share), N), B2 = pmf(la * (1 - share), N);
   const J = [];
@@ -127,6 +179,12 @@ function joint(lh, la, share = PARAMS.half1Share, shift = PARAMS.bttsShift) {
     }
   }
   for (const r of J) r.p /= tot;
+  if (rho) { // Dixon-Coles: corrige só os resultados baixos (0-0, 1-0, 0-1, 1-1), depois renormaliza
+    const tau = (h, a) => (h === 0 && a === 0 ? 1 - lh * la * rho : h === 0 && a === 1 ? 1 + lh * rho : h === 1 && a === 0 ? 1 + la * rho : h === 1 && a === 1 ? 1 - rho : 1);
+    let t3 = 0;
+    for (const r of J) { r.p *= Math.max(0.05, tau(r.h, r.a)); t3 += r.p; }
+    for (const r of J) r.p /= t3;
+  }
   if (shift) { // corrige a probabilidade de ambas marcarem (multiplica as suas chances por e^shift), mantendo o resto coerente
     const f = Math.exp(shift);
     let t2 = 0;
@@ -391,7 +449,7 @@ function buildPrediction(formHome, formAway, result, league, xs, cs) {
   best.confidence = confidence(best.prob);
 
   // base = forma bruta (sem vantagem de casa) e pv = versão dos parâmetros: servem para a aprendizagem (lib/learn.js)
-  const pred = { v: 2, xg: [Math.round(xg.lh * 100) / 100, Math.round(xg.la * 100) / 100], base: [Math.round(xg.bh * 1000) / 1000, Math.round(xg.ba * 1000) / 1000], pv: PARAMS.version || 0, rev: REV, sh: PARAMS.half1Share, bs: PARAMS.bttsShift || 0, groups, best };
+  const pred = { v: 2, xg: [Math.round(xg.lh * 100) / 100, Math.round(xg.la * 100) / 100], base: [Math.round(xg.bh * 1000) / 1000, Math.round(xg.ba * 1000) / 1000], pv: PARAMS.version || 0, rev: REV, sh: PARAMS.half1Share, bs: PARAMS.bttsShift || 0, dr: PARAMS.dcRho || 0, groups, best };
   if (xg.xw > 0) { // estatísticas usadas (xG por jogo: a favor / sofrido) e o peso que tiveram
     const r2 = (x) => Math.round(x * 100) / 100;
     pred.st = { h: [r2(xs.h.f), r2(xs.h.a)], a: [r2(xs.a.f), r2(xs.a.a)], w: r2(xg.xw) };
@@ -524,7 +582,7 @@ function comboSuggest(J0, perBand = 2, X) {
 
 const API = {
   DEFAULTS, REV, setParams, getParams,
-  goalsFrom, sides, isFinished, kickoffTs, formOf, expectedGoals, joint,
+  goalsFrom, sides, isFinished, kickoffTs, formOf, teamRatings, adjustForm, expectedGoals, joint,
   evaluate, toResult, buildPrediction, rescore, confidence, GROUPS, COUNT_GROUPS, countJoint, comboProb, comboSuggest,
 };
 // Node (gerador e testes) e navegador (o site usa o mesmo motor no construtor de aposta)

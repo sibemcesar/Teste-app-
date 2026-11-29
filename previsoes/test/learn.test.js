@@ -69,3 +69,23 @@ console.log('ok - parâmetros novos entram no modelo');
   assert.strictEqual(r2.status, 'ativo'); assert.ok(r2.params.bttsShift < 0);
   console.log('ok - correção de ambas marcam: aprende o desvio, ignora o calibrado e poucos jogos');
 }
+
+// --- Dixon-Coles: só é adotado com ganho claro ---
+{
+  const E2 = require('../lib/engine'), L = require('../lib/learn');
+  const mkDays = (rho, n, seed) => {
+    let s = seed; const rnd = () => { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; };
+    const ms = [];
+    for (let i = 0; i < n; i++) {
+      const lh = 1.1 + rnd() * 0.8, la = 0.9 + rnd() * 0.7, J = E2.joint(lh, la, 0.45, 0, rho);
+      let u = rnd(), pick = J[J.length - 1];
+      for (const c of J) { u -= c.p; if (u <= 0) { pick = c; break; } }
+      ms.push({ finished: true, score: { home: pick.h, away: pick.a }, prediction: { v: 2, xg: [lh, la], sh: 0.45 } });
+    }
+    return [{ matches: ms }];
+  };
+  const none = L.fitRho(mkDays(0, 600, 7));
+  assert.ok(none && none.used === false, 'sem dependência real: não adota (rho = ' + (none && none.rho) + ')');
+  assert.strictEqual(L.fitRho(mkDays(0, 50, 3)), null, 'poucos jogos: não ajusta');
+  console.log('ok Dixon-Coles aprendido com cautela');
+}

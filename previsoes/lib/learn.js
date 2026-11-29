@@ -138,15 +138,43 @@ function fitBtts(rows) {
   return { n, z: Math.round(z * 100) / 100, shift, used: true };
 }
 
-// golos (validação walk-forward) + correção de "ambas marcam"
+// Dixon-Coles: testa vários valores de rho nos golos reais e só adota se o ganho for claro (acima de 2 erros-padrão)
+function fitRho(days) {
+  const rows = [];
+  for (const d of days) for (const m of d.matches || []) {
+    const p = m.prediction;
+    if (!m.finished || !m.score || !p || p.v !== 2 || !p.xg) continue;
+    rows.push({ lh: p.xg[0], la: p.xg[1], sh: p.sh || D.half1Share, h: m.score.home, a: m.score.away });
+  }
+  const n = rows.length;
+  if (n < MIN_GAMES) return null;
+  const ll = (rho) => rows.map((r) => {
+    const J = E.joint(r.lh, r.la, r.sh, 0, rho);
+    let p = 0; for (const c of J) if (c.h === r.h && c.a === r.a) p += c.p;
+    return Math.log(Math.max(p, 1e-9));
+  });
+  const base = ll(0);
+  let best = { rho: 0, gain: 0, se: 0 };
+  for (let k = -10; k <= 2; k++) {
+    const rho = k * 0.02; if (!rho) continue;
+    const l = ll(rho), d = l.map((x, i) => x - base[i]);
+    const gain = mean(d), se = Math.sqrt(d.reduce((s, x) => s + (x - gain) ** 2, 0) / (n - 1) / n);
+    if (gain > best.gain) best = { rho, gain, se };
+  }
+  const used = best.gain > 0.002 && best.gain > 2 * best.se;
+  return { n, rho: used ? Math.round(shrinkTo(best.rho, 0, n, 100) * 1000) / 1000 : 0, gain: Math.round(best.gain * 10000) / 10000, se: Math.round(best.se * 10000) / 10000, used };
+}
+
+// golos (validação walk-forward) + correção de "ambas marcam" + Dixon-Coles
 function learn(days, prev) {
   const g = learnGoals(days, prev);
   const b = fitBtts(bttsRows(days));
-  const params = { ...(g.status === 'ativo' && g.params ? g.params : {}), ...(b && b.used ? { bttsShift: b.shift } : {}) };
-  if (!Object.keys(params).length) return { ...g, btts: b };
+  const dc = fitRho(days);
+  const params = { ...(g.status === 'ativo' && g.params ? g.params : {}), ...(b && b.used ? { bttsShift: b.shift } : {}), ...(dc && dc.used ? { dcRho: dc.rho } : {}) };
+  if (!Object.keys(params).length) return { ...g, btts: b, dc };
   const same = prev && prev.status === 'ativo' && JSON.stringify(prev.params) === JSON.stringify(params);
-  const reasons = [g.status === 'ativo' ? 'Golos: parâmetros aprendidos e validados.' : null, b && b.used ? 'Ambas marcam: o modelo estava ' + (b.shift < 0 ? 'otimista' : 'pessimista') + ' (z = ' + b.z + ').' : null].filter(Boolean);
-  return { ...g, status: 'ativo', params, version: same ? prev.version : (prev && prev.version || 0) + 1, reason: reasons.join(' '), btts: b };
+  const reasons = [g.status === 'ativo' ? 'Golos: parâmetros aprendidos e validados.' : null, b && b.used ? 'Ambas marcam: o modelo estava ' + (b.shift < 0 ? 'otimista' : 'pessimista') + ' (z = ' + b.z + ').' : null, dc && dc.used ? 'Resultados baixos (0-0, 1-1): correção aprendida.' : null].filter(Boolean);
+  return { ...g, status: 'ativo', params, version: same ? prev.version : (prev && prev.version || 0) + 1, reason: reasons.join(' '), btts: b, dc };
 }
 
-module.exports = { learn, rowsFrom, fit, loglik, bttsRows, fitBtts, MIN_GAMES };
+module.exports = { learn, rowsFrom, fit, loglik, bttsRows, fitBtts, fitRho, MIN_GAMES };

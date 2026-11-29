@@ -20,6 +20,21 @@ async function buildDay(date, old) {
   const fixtures = await P.listFixtures(date, { old: oldById });
   const out = [];
 
+  // jogos cuja previsão vai ser (re)calculada: carrega primeiro o histórico de todos, para calcular os ratings das equipas
+  const isFrozen = (f) => {
+    const o = oldById.get(f.id), op = o && o.prediction;
+    const moreStats = !!(P.matchStats && op && op.cn === 2 && P.statsBudgetLeft && P.statsBudgetLeft() > 30);
+    return !!(op && op.v === 2 && (E.isFinished(f) || E.kickoffTs(f) <= Date.now() || (op.rev === E.REV && op.pv === (E.getParams().version || 0) && !moreStats)));
+  };
+  let ratings = null;
+  if (P.pool) {
+    const todo = fixtures.filter((f) => !(f.state && SKIP.has(f.state.short_name)) && !isFrozen(f));
+    for (let i = 0; i < todo.length; i += 6) {
+      await Promise.allSettled(todo.slice(i, i + 6).flatMap((f) => { const { home, away } = E.sides(f); return home && away ? [P.history(home.id, date), P.history(away.id, date)] : []; }));
+    }
+    if (todo.length) ratings = E.teamRatings(await P.pool());
+  }
+
   for (const f of fixtures) {
     if (f.state && SKIP.has(f.state.short_name)) continue; // jogos adiados/cancelados não entram
     const { home, away } = E.sides(f);
@@ -68,7 +83,7 @@ async function buildDay(date, old) {
     }
     const formStr = (rows) => rows.slice(0, 5).map((r) => (r.gf > r.ga ? 'V' : r.gf === r.ga ? 'E' : 'D'));
 
-    const prediction = frozen ? null : E.buildPrediction(fh, fa, E.toResult(final, ht, extra), f.league && f.league.name, xs, cs);
+    const prediction = frozen ? null : E.buildPrediction(E.adjustForm(fh, ratings), E.adjustForm(fa, ratings), E.toResult(final, ht, extra), f.league && f.league.name, xs, cs);
     if (prediction) prediction.cn = prediction.cx || prediction.kx ? 1 : incomplete ? 2 : 0; // 1 = com estatísticas, 2 = faltaram (orçamento), 0 = sem estatísticas
     out.push({
       id: f.id,

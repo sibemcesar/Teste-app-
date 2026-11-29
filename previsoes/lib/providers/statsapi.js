@@ -154,6 +154,12 @@ async function history(teamId, date) {
   return histCache.get(k);
 }
 
+// Todos os jogos terminados já carregados nesta execução (servem para calcular os ratings das equipas)
+async function pool() {
+  const r = await Promise.allSettled([...histCache.values()]);
+  return r.filter((x) => x.status === 'fulfilled').flatMap((x) => x.value);
+}
+
 // xG por jogo de uma equipa na época (1 pedido por equipa). Guarda em cache 24 h, também entre execuções (data/xg-equipas.json).
 const XG_TTL = 24 * 3600 * 1000;
 const xgCache = new Map(); // "equipa|época" → { t, f, a, n } ou { t, none: true }
@@ -216,4 +222,4 @@ async function matchStats(id) {
 }
 const quotaInfo = () => quota;
 
-module.exports = { name: 'statsapi', listFixtures, history, toFixture, teamXg, loadXgCache, dumpXgCache, matchStats, loadStatsCache, dumpStatsCache, statsBudgetLeft, quotaInfo };
+module.exports = { name: 'statsapi', listFixtures, history, pool, toFixture, teamXg, loadXgCache, dumpXgCache, matchStats, loadStatsCache, dumpStatsCache, statsBudgetLeft, quotaInfo };

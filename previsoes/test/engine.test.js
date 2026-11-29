@@ -223,3 +223,30 @@ console.log('\n' + n + ' testes passaram');
   assert.ok(sug.filter((s) => s.band === 'cnt').every((s) => s.ids.every((i) => /^(ck|cth|cta|c1|kt|kth|kta|k1):/.test(i))));
   console.log('ok - escanteios e cartões: mercados, acertos, construtor independente');
 }
+
+// --- ratings de equipas, ajuste pelos adversários e Dixon-Coles ---
+{
+  const mkF = (id, h, a, gh, ga) => ({ id, league: { name: 'L' }, state: { short_name: 'FT' },
+    participants: [{ id: h, meta: { location: 'home' } }, { id: a, meta: { location: 'away' } }],
+    scores: [{ description: 'CURRENT', score: { participant: 'home', goals: gh } }, { description: 'CURRENT', score: { participant: 'away', goals: ga } }] });
+  const fx = [];
+  let id = 1;
+  // equipa 1 é forte (marca muito, sofre pouco); equipa 2 é fraca; 3 e 4 médias
+  for (let r = 0; r < 4; r++) for (const [h, a] of [[1, 2], [2, 1], [1, 3], [3, 1], [1, 4], [4, 1], [2, 3], [3, 2], [2, 4], [4, 2], [3, 4], [4, 3]]) {
+    const sc = (t) => (t === 1 ? 3 : t === 2 ? 0 : 1);
+    fx.push(mkF(id++, h, a, sc(h), sc(a)));
+  }
+  const R = E.teamRatings(fx);
+  assert.ok(R.get(1).att > R.get(3).att && R.get(3).att > R.get(2).att, 'equipa forte tem ataque melhor');
+  assert.ok(R.get(1).def < R.get(2).def, 'equipa forte sofre menos do que a fraca (def menor = melhor)');
+  const adj = E.adjustForm([{ id: 1, opp: 2, home: true, ts: 1, gf: 2, ga: 0 }, { id: 2, opp: 1, home: true, ts: 0, gf: 2, ga: 0 }], R);
+  assert.ok(adj[0].gf < adj[1].gf, 'marcar à equipa fraca vale menos do que marcar à forte');
+  assert.deepStrictEqual(E.adjustForm([{ opp: 99, gf: 2, ga: 1 }], R), [{ opp: 99, gf: 2, ga: 1 }], 'adversário desconhecido: sem ajuste');
+  assert.strictEqual(E.adjustForm([{ opp: 1, gf: 2, ga: 1 }], R, 0)[0].gf, 2, 'força 0 desliga o ajuste');
+  const J0 = E.joint(1.4, 1.1, 0.45, 0, 0), J1 = E.joint(1.4, 1.1, 0.45, 0, -0.1);
+  const pS = (J, h, a) => J.filter((r) => r.h === h && r.a === a).reduce((s, r) => s + r.p, 0);
+  assert.ok(pS(J1, 0, 0) > pS(J0, 0, 0) && pS(J1, 1, 1) > pS(J0, 1, 1), 'Dixon-Coles: mais 0-0 e 1-1');
+  assert.ok(pS(J1, 1, 0) < pS(J0, 1, 0) && pS(J1, 0, 1) < pS(J0, 0, 1), 'Dixon-Coles: menos 1-0 e 0-1');
+  assert.ok(Math.abs(J1.reduce((s, r) => s + r.p, 0) - 1) < 1e-9, 'continua a somar 1');
+  console.log('ok ratings, ajuste e Dixon-Coles');
+}

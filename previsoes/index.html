@@ -274,7 +274,7 @@
   }
   function bbState(mid) { return bb[mid] || (bb[mid] = { sel: [], grp: '1x2' }); }
   function bbJoint(mid) {
-    if (!jointCache[mid]) { var p = byId[mid].p; jointCache[mid] = window.Engine.joint(p.xg[0], p.xg[1], p.sh || 0.45, p.bs || 0); }
+    if (!jointCache[mid]) { var p = byId[mid].p; jointCache[mid] = window.Engine.joint(p.xg[0], p.xg[1], p.sh || 0.45, p.bs || 0, p.dr || 0); }
     return jointCache[mid];
   }
   var xCache = {};

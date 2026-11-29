@@ -86,3 +86,8 @@ Não corrige tudo: só afina médias de golos. Se o modelo for otimista por caus
 - Os mercados da 1.ª parte e o HT/FT usam uma divisão fixa (45% dos golos na 1.ª parte), não a forma real de cada equipa. São os menos fiáveis.
 - A "odd justa" é 1 / probabilidade do modelo. Só há valor se a casa pagar mais do que isso, e o modelo pode estar errado.
 - Mostra sempre a taxa de acertos real, incluindo as falhas. Não prometas "100% certo".
+
+## Força das equipas e Dixon-Coles
+- **Ratings por adversário** (`teamRatings` / `adjustForm` em `lib/engine.js`): com os históricos já carregados na execução, calcula-se um rating de ataque e de defesa de cada equipa (encolhido para 1 com poucos jogos). Os golos de cada jogo recente são ajustados pela qualidade do adversário antes de entrarem na forma (marcar a uma defesa fraca vale menos). `adjStrength` = 0 desliga.
+- **Dixon-Coles** (`dcRho`): corrige a probabilidade de 0-0, 1-0, 0-1 e 1-1. Fica em 0 até o modelo provar com os resultados reais (≥ 150 jogos, ganho > 2 erros-padrão) que um valor negativo ajuda; aí passa a usá-lo e regista-o em `data/modelo.json` (`dc`).
+- `REV` subiu para 5: os jogos por acontecer são recalculados na próxima execução.
