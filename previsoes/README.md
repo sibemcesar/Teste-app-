@@ -95,3 +95,9 @@ Não corrige tudo: só afina médias de golos. Se o modelo for otimista por caus
 ## Calibração e mais histórico
 - **Calibração das chances** (`calAdj` em `index.html`): usa as faixas de `data/desempenho.json`. Só corrige uma faixa de probabilidade quando a amostra é grande (≥ 300) e o desvio é claro (|z| ≥ 3), por isso com o modelo bem calibrado quase nada muda. O Modo seguro é mais conservador: usa sempre o mais baixo entre a chance do modelo e a taxa real da faixa.
 - **Preenchimento de dias antigos** (`BACKFILL_DAYS`, por defeito 30, e `BACKFILL_PER_RUN`, por defeito 2): cada execução acrescenta até 2 dias para trás, além dos 7 normais, para o modelo ter mais jogos terminados para aprender. São previsões calculadas depois dos jogos (sem espreitar o resultado, e sem xG da época) e não contam como "antes do jogo". `BACKFILL_DAYS=0` desliga.
+
+## Proteção da quota da API
+- `MAX_REQUESTS` (2000 por defeito): teto duro de pedidos por execução; ao atingi-lo a execução pára de pedir.
+- O preenchimento de dias antigos só corre se sobrarem pelo menos `BACKFILL_MIN_QUOTA` pedidos no mês (50 000) e gasta no máximo `BACKFILL_MAX_REQUESTS` (600) por execução.
+- Com menos de 10% da quota mensal, só se atualizam hoje, amanhã e depois de amanhã.
+- Cada execução regista no log quantos pedidos fez e quantos restam no mês.

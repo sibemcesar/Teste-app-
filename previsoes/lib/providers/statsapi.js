@@ -24,6 +24,8 @@ const DEFAULT_COMPS = [
 const squash = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, '');
 const DAY = 86400000;
 let quota = null;
+let reqCount = 0; // pedidos feitos nesta execução
+const MAX_REQUESTS = Number(process.env.MAX_REQUESTS) || 2000; // teto duro por execução (protege a quota mensal)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function get(path, params) {
@@ -31,6 +33,8 @@ async function get(path, params) {
   if (!key) throw Object.assign(new Error('STATSAPI_KEY em falta'), { status: 500 });
   const qs = params ? '?' + new URLSearchParams(Object.entries(params).filter(([, v]) => v != null)).toString() : '';
   for (let attempt = 0; attempt < 3; attempt++) {
+    if (reqCount >= MAX_REQUESTS) throw Object.assign(new Error('TheStatsAPI: teto de ' + MAX_REQUESTS + ' pedidos por execução atingido'), { status: 429 });
+    reqCount++;
     const r = await fetch(BASE + path + qs, { headers: { Authorization: 'Bearer ' + key, Accept: 'application/json' } });
     if (r.status === 429) {
       const wait = Number(r.headers && r.headers.get && r.headers.get('retry-after')) || 30;
@@ -221,5 +225,6 @@ async function matchStats(id) {
   }
 }
 const quotaInfo = () => quota;
+const requestsUsed = () => reqCount;
 
-module.exports = { name: 'statsapi', listFixtures, history, pool, toFixture, teamXg, loadXgCache, dumpXgCache, matchStats, loadStatsCache, dumpStatsCache, statsBudgetLeft, quotaInfo };
+module.exports = { name: 'statsapi', listFixtures, history, pool, toFixture, teamXg, loadXgCache, dumpXgCache, matchStats, loadStatsCache, dumpStatsCache, statsBudgetLeft, quotaInfo, requestsUsed };

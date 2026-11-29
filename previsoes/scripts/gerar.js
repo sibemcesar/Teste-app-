@@ -70,13 +70,26 @@ async function main() {
   const backDays = process.env.BACKFILL_DAYS === undefined ? 30 : Number(process.env.BACKFILL_DAYS) || 0;
   const perRun = process.env.BACKFILL_PER_RUN === undefined ? 2 : Number(process.env.BACKFILL_PER_RUN) || 0;
   let filled = 0;
+  // Proteção da quota mensal da API: o preenchimento só corre com a quota folgada e tem um teto de pedidos por execução;
+  // com a quota quase no fim, só se atualizam hoje, amanhã e depois de amanhã.
+  const backMaxReq = process.env.BACKFILL_MAX_REQUESTS === undefined ? 600 : Number(process.env.BACKFILL_MAX_REQUESTS) || 0;
+  const backMinQuota = Number(process.env.BACKFILL_MIN_QUOTA) || 50000; // pedidos que têm de sobrar para se preencher
+  const reqs = () => (prov && prov.requestsUsed ? prov.requestsUsed() : 0);
+  const startReqs = reqs();
+  let backStart = null;
   for (let i = -2; i <= 7 + backDays; i++) {
+    const q = prov && prov.quotaInfo && prov.quotaInfo();
+    if (q && q.limit && q.remaining < 0.1 * q.limit && i > 0) { if (i === 1) console.warn('Quota mensal quase no fim (' + q.remaining + '): só hoje e os dias seguintes.'); continue; }
     const date = iso(now - i * DAY);
     const file = path.join(DATA, date + '.json');
     const old = readJson(file);
     if (i >= 2 && old && upToDate(old)) { ok++; continue; } // dias fechados não se mexem (poupa pedidos à API)
-    if (i > 7 && (filled >= perRun || (old && old.matches && old.matches.length === 0))) continue; // preenchimento gradual; dias vazios ficam como estão
-    if (i > 7) filled++;
+    if (i > 7) { // preenchimento gradual; dias vazios ficam como estão
+      if (filled >= perRun || (old && old.matches && old.matches.length === 0)) continue;
+      if (!q || q.remaining < backMinQuota || (backStart !== null && reqs() - backStart >= backMaxReq)) continue; // quota desconhecida/baixa ou teto desta execução
+      if (backStart === null) backStart = reqs();
+      filled++;
+    }
     try {
       const fresh = await buildDay(date, old);
       fresh.matches = merge(fresh, old);
@@ -96,6 +109,7 @@ async function main() {
     const sdump = prov.dumpStatsCache();
     if (sdump && JSON.stringify(sdump) !== JSON.stringify(readJson(stFile))) fs.writeFileSync(stFile, JSON.stringify(sdump) + '\n');
     const q = prov.quotaInfo();
+    console.log('Pedidos nesta execução: ' + (reqs() - startReqs));
     if (q) console.log('Quota mensal TheStatsAPI: restam ' + q.remaining + ' de ' + q.limit + ' pedidos');
     const dump = prov.dumpXgCache();
     if (dump) {
