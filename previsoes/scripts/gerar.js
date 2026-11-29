@@ -21,6 +21,7 @@ function merge(fresh, old) {
   const oldById = new Map(((old && old.matches) || []).map((m) => [m.id, m]));
   return fresh.matches.map((m) => {
     const o = oldById.get(m.id);
+    if (!m.absent && o && o.absent && !m.finished) m.absent = o.absent;
     if (!m.referee && o && o.referee) m.referee = o.referee;
     if (!m.odds && o && o.odds) m.odds = o.odds; // odds já guardadas (também as de fecho, depois do apito)
     const started = m.finished || Date.parse(m.startingAt) <= Date.parse(fresh.generatedAt);
@@ -53,8 +54,8 @@ async function main() {
   const prov = process.env.STATSAPI_KEY ? require('../lib/providers/statsapi') : null;
   const stFile = path.join(DATA, 'stats-jogos.json');
   const odFile = path.join(DATA, 'odds-jogos.json');
-  const clFile = path.join(DATA, 'classificacoes.json'), arFile = path.join(DATA, 'arbitros.json');
-  if (prov) { prov.loadXgCache(readJson(xgFile)); prov.loadStatsCache(readJson(stFile)); if (prov.loadOddsCache) prov.loadOddsCache(readJson(odFile)); if (prov.loadStandingsCache) prov.loadStandingsCache(readJson(clFile)); if (prov.loadRefereeCache) prov.loadRefereeCache(readJson(arFile)); }
+  const clFile = path.join(DATA, 'classificacoes.json'), arFile = path.join(DATA, 'arbitros.json'), ctxFile = path.join(DATA, 'contexto.json');
+  if (prov) { prov.loadXgCache(readJson(xgFile)); prov.loadStatsCache(readJson(stFile)); if (prov.loadOddsCache) prov.loadOddsCache(readJson(odFile)); if (prov.loadStandingsCache) prov.loadStandingsCache(readJson(clFile)); if (prov.loadRefereeCache) prov.loadRefereeCache(readJson(arFile)); if (prov.loadCtxCache) prov.loadCtxCache(readJson(ctxFile)); }
   const leaguesSeen = new Map(); // ligas com jogos por acontecer (hoje e seguintes): classificação
   // parâmetros aprendidos (se já houver e tiverem passado a validação)
   const modelFile = path.join(DATA, 'modelo.json');
@@ -122,6 +123,8 @@ async function main() {
       const cdump = prov.dumpStandingsCache();
       if (cdump && JSON.stringify(cdump) !== JSON.stringify(readJson(clFile))) fs.writeFileSync(clFile, JSON.stringify(cdump) + '\n');
     }
+    const kdump = prov.dumpCtxCache && prov.dumpCtxCache();
+    if (kdump && JSON.stringify(kdump) !== JSON.stringify(readJson(ctxFile))) fs.writeFileSync(ctxFile, JSON.stringify(kdump) + '\n');
     const adump = prov.dumpRefereeCache && prov.dumpRefereeCache();
     if (adump && JSON.stringify(adump) !== JSON.stringify(readJson(arFile))) fs.writeFileSync(arFile, JSON.stringify(adump) + '\n');
     const odump = prov.dumpOddsCache && prov.dumpOddsCache();

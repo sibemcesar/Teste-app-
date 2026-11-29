@@ -32,10 +32,33 @@ async function buildDay(date, old) {
       }
     }
   }
+  // ausências (lesões, suspensões) e onze confirmado, para jogos que começam nas próximas 36 h
+  const abMap = new Map();
+  if (P.squad && P.injured) {
+    const q = P.quotaInfo && P.quotaInfo();
+    if (!(q && q.limit && q.remaining < 0.3 * q.limit)) {
+      const up = fixtures.filter((f) => !(f.state && SKIP.has(f.state.short_name)) && !E.isFinished(f) && E.kickoffTs(f) > Date.now() && E.kickoffTs(f) <= Date.now() + 36 * 3600000);
+      for (let i = 0; i < up.length; i += 4) {
+        await Promise.allSettled(up.slice(i, i + 4).map(async (f) => {
+          const { home, away } = E.sides(f);
+          const [sqH, sqA] = await Promise.all([P.squad(home.id), P.squad(away.id)]);
+          if (!sqH || !sqA) return;
+          const lu = P.lineup && E.kickoffTs(f) - Date.now() <= 100 * 60000 ? await P.lineup(f.id) : null;
+          const [iH, iA] = lu ? [null, null] : await Promise.all([P.injured(home.id), P.injured(away.id)]);
+          if (!lu && (iH === undefined || iA === undefined)) return; // sem dados de ausências
+          const h = E.absence(sqH, iH, lu && lu.home), a = E.absence(sqA, iA, lu && lu.away);
+          if (!h || !a) return;
+          const src = lu ? 'xi' : 'inj';
+          abMap.set(f.id, { h: [h.sA, h.sD], a: [a.sA, a.sD], src, sig: [src, h.ids.join(','), a.ids.join(',')].join('|'), names: { h: h.names, a: a.names } });
+        }));
+      }
+    }
+  }
+  const needAb = (f, op) => { const a = abMap.get(f.id); return !!(op && a && (!op.ab || op.ab.sig !== a.sig)); };
   const needRef = (f, op) => !!(op && !op.rf && refMap.get(f.id) && refMap.get(f.id).a);
   const isFrozen = (f) => {
     const o = oldById.get(f.id), op = o && o.prediction;
-    const moreStats = !!(P.matchStats && op && op.cn === 2 && P.statsBudgetLeft && P.statsBudgetLeft() > 30) || needRef(f, op);
+    const moreStats = !!(P.matchStats && op && op.cn === 2 && P.statsBudgetLeft && P.statsBudgetLeft() > 30) || needRef(f, op) || needAb(f, op);
     return !!(op && op.v === 2 && (E.isFinished(f) || E.kickoffTs(f) <= Date.now() || (op.rev === E.REV && op.pv === (E.getParams().version || 0) && !moreStats)));
   };
   let ratings = null;
@@ -59,7 +82,7 @@ async function buildDay(date, old) {
     // previsão congelada: jogo já começado/terminado, ou já calculada com o modelo atual.
     // Jogos que ainda não começaram são recalculados quando o modelo muda (continua a ser antes do apito).
     const op = o && o.prediction;
-    const moreStats = !!(P.matchStats && op && op.cn === 2 && P.statsBudgetLeft && P.statsBudgetLeft() > 30) || needRef(f, op); // faltavam estatísticas (orçamento) ou o árbitro acabou de ser nomeado
+    const moreStats = !!(P.matchStats && op && op.cn === 2 && P.statsBudgetLeft && P.statsBudgetLeft() > 30) || needRef(f, op) || needAb(f, op); // faltavam estatísticas (orçamento) ou o árbitro acabou de ser nomeado
     const frozen = !!(op && op.v === 2 && (finished || kick <= Date.now() || (op.rev === E.REV && op.pv === (E.getParams().version || 0) && !moreStats)));
     const [hh, ah] = frozen ? [[], []] : await Promise.all([P.history(home.id, date), P.history(away.id, date)]);
     let xs = null; // estatísticas dos jogos (xG da época), se a fonte as tiver
@@ -103,7 +126,8 @@ async function buildDay(date, old) {
     }
     const formStr = (rows) => rows.slice(0, 5).map((r) => (r.gf > r.ga ? 'V' : r.gf === r.ga ? 'E' : 'D'));
 
-    const prediction = frozen ? null : E.buildPrediction(E.adjustForm(fh, ratings), E.adjustForm(fa, ratings), E.toResult(final, ht, extra), f.league && f.league.name, xs, cs, refMap.get(f.id) && refMap.get(f.id).a ? { avg: refMap.get(f.id).a, g: refMap.get(f.id).g } : null);
+    const prediction = frozen ? null : E.buildPrediction(E.adjustForm(fh, ratings), E.adjustForm(fa, ratings), E.toResult(final, ht, extra), f.league && f.league.name, xs, cs, refMap.get(f.id) && refMap.get(f.id).a ? { avg: refMap.get(f.id).a, g: refMap.get(f.id).g } : null, abMap.get(f.id) || null);
+    const abn = abMap.get(f.id);
     const ref = refMap.get(f.id);
     if (prediction) prediction.cn = prediction.cx || prediction.kx ? 1 : incomplete ? 2 : 0; // 1 = com estatísticas, 2 = faltaram (orçamento), 0 = sem estatísticas
     out.push({
@@ -119,6 +143,7 @@ async function buildDay(date, old) {
       ht,
       ...(extra ? { extra } : {}),
       ...(odds ? { odds } : {}),
+      ...(abn && (abn.names.h.length || abn.names.a.length) ? { absent: { src: abn.src, h: abn.names.h, a: abn.names.a } } : {}),
       ...(ref ? { referee: { n: ref.n, g: ref.g, ...(ref.a ? { a: ref.a } : {}) } } : {}),
       home: { name: home.name, logo: home.image_path || '', form: formStr(fh), id: home.id },
       away: { name: away.name, logo: away.image_path || '', form: formStr(fa), id: away.id },

@@ -17,12 +17,14 @@ const DEFAULTS = Object.freeze({
   xgWeight: 0.5, // peso do xG da época (estatísticas dos jogos) face aos golos recentes, quando há xG das duas equipas
   dcRho: 0, // Dixon-Coles: <0 = mais 0-0 e 1-1, menos 1-0 e 0-1. Fica em 0 até o modelo provar, com os resultados, que ajuda (lib/learn.js)
   adjStrength: 1, // 0 = ignora a qualidade dos adversários, 1 = ajuste completo pelos ratings das equipas
+  absAtt: 0, // peso das ausências de ataque (valor de mercado dos avançados/médios que não jogam ÷ valor do núcleo do plantel). 0 até o modelo provar que ajuda
+  absDef: 0, // idem para a defesa (guarda-redes e defesas)
   counts: {}, // escanteios (C) e cartões (K) aprendidos: { C: { w, homeF, awayF, disp } } — por cima de COUNT
   bttsShift: 0, // correção (em logit) à probabilidade de ambas marcarem, aprendida dos resultados
   leagues: {}, // média própria de algumas ligas: { "Premier League": 1.5 }
 });
 // REV muda quando o modelo muda de forma: previsões de jogos que ainda não começaram são recalculadas.
-const REV = 6;
+const REV = 7;
 let PARAMS = { ...DEFAULTS };
 const setParams = (p) => { PARAMS = { ...DEFAULTS, ...(p || {}), leagues: { ...((p && p.leagues) || {}) }, counts: { ...((p && p.counts) || {}) } }; };
 const getParams = () => PARAMS;
@@ -402,6 +404,26 @@ function confidence(prob) {
 }
 
 // cs (opcional) = { C: { h: [{f,a}], a: [{f,a}] }, K: {...} }: escanteios e cartões recentes de cada equipa
+// Ausências: jogadores mais valiosos que não jogam (lesão, suspensão ou fora do onze confirmado).
+// squad = [[id, posição, valor de mercado, nome], ...]. Mede a fatia do valor do núcleo (14 mais valiosos) que falta, separando ataque e defesa.
+const isDefPos = (pos) => /^(g|d)/i.test(String(pos || ''));
+function absence(squad, absentIds, xiIds) {
+  const core = (squad || []).filter((p) => p[2] > 0).sort((a, b) => b[2] - a[2]).slice(0, 14);
+  const total = core.reduce((s, p) => s + p[2], 0);
+  if (core.length < 8 || total <= 0) return null;
+  const out = xiIds ? new Set(core.filter((p) => !xiIds.includes(p[0])).map((p) => p[0])) : new Set(core.filter((p) => (absentIds || []).includes(p[0])).map((p) => p[0]));
+  let a = 0, d = 0;
+  const miss = core.filter((p) => out.has(p[0]));
+  for (const p of miss) (isDefPos(p[1]) ? (d += p[2]) : (a += p[2]));
+  return { sA: Math.min(0.6, a / total), sD: Math.min(0.6, d / total), ids: miss.map((p) => p[0]).sort(), names: miss.slice(0, 3).map((p) => p[3]).filter(Boolean) };
+}
+// aplica as ausências às médias de golos: ataque que falta marca menos; defesa que falta sofre mais
+function applyAbs(lh, la, ab, P = PARAMS) {
+  if (!ab || !(P.absAtt > 0 || P.absDef > 0)) return { lh, la };
+  const att = (s) => clamp(1 - (P.absAtt || 0) * s, 0.6, 1), def = (s) => clamp(1 + (P.absDef || 0) * s, 1, 1.4);
+  return { lh: clamp(lh * att(ab.h[0]) * def(ab.a[1]), 0.3, 3.5), la: clamp(la * att(ab.a[0]) * def(ab.h[1]), 0.3, 3.5) };
+}
+
 // Árbitro: mistura a média de cartões da carreira dele (encolhida para a média geral com poucos jogos) com o total esperado das equipas
 function applyRef(x, y, ref, C) {
   if (!ref || !ref.g || !(ref.avg > 0) || !(C.refW > 0)) return { x, y };
@@ -409,10 +431,11 @@ function applyRef(x, y, ref, C) {
   const f = ((1 - C.refW) * tot + C.refW * rs) / tot;
   return { x: clamp(x * f, 0.2, C.max / 2), y: clamp(y * f, 0.2, C.max / 2) };
 }
-function buildPrediction(formHome, formAway, result, league, xs, cs, ref) {
+function buildPrediction(formHome, formAway, result, league, xs, cs, ref, ab) {
   const xg = expectedGoals(formHome, formAway, league, xs);
   if (!xg) return null;
-  const J = joint(xg.lh, xg.la);
+  const L = applyAbs(xg.lh, xg.la, ab);
+  const J = joint(L.lh, L.la);
 
   // resultados exatos mais prováveis
   const byScore = new Map();
@@ -461,13 +484,14 @@ function buildPrediction(formHome, formAway, result, league, xs, cs, ref) {
   best.confidence = confidence(best.prob);
 
   // base = forma bruta (sem vantagem de casa) e pv = versão dos parâmetros: servem para a aprendizagem (lib/learn.js)
-  const pred = { v: 2, xg: [Math.round(xg.lh * 100) / 100, Math.round(xg.la * 100) / 100], base: [Math.round(xg.bh * 1000) / 1000, Math.round(xg.ba * 1000) / 1000], pv: PARAMS.version || 0, rev: REV, sh: PARAMS.half1Share, bs: PARAMS.bttsShift || 0, dr: PARAMS.dcRho || 0, groups, best };
+  const pred = { v: 2, xg: [Math.round(L.lh * 100) / 100, Math.round(L.la * 100) / 100], base: [Math.round(xg.bh * 1000) / 1000, Math.round(xg.ba * 1000) / 1000], pv: PARAMS.version || 0, rev: REV, sh: PARAMS.half1Share, bs: PARAMS.bttsShift || 0, dr: PARAMS.dcRho || 0, groups, best };
   if (xg.xw > 0) { // estatísticas usadas (xG por jogo: a favor / sofrido) e o peso que tiveram
     const r2 = (x) => Math.round(x * 100) / 100;
     pred.st = { h: [r2(xs.h.f), r2(xs.h.a)], a: [r2(xs.a.f), r2(xs.a.a)], w: r2(xg.xw) };
   }
   if (counts.C) pred.cx = counts.C;
   if (counts.K) pred.kx = counts.K;
+  if (ab) pred.ab = { h: ab.h.map((x) => Math.round(x * 1000) / 1000), a: ab.a.map((x) => Math.round(x * 1000) / 1000), src: ab.src, sig: ab.sig, l0: [Math.round(xg.lh * 1000) / 1000, Math.round(xg.la * 1000) / 1000] }; // l0 = médias antes das ausências (para a aprendizagem)
   if (ref && ref.g && ref.avg > 0) pred.rf = [Math.round(ref.avg * 100) / 100, ref.g]; // árbitro usado: média de cartões por jogo e nº de jogos
   if (counts.C || counts.K) pred.cb = bases; // bases brutas (sem vantagem de casa): servem para a aprendizagem de escanteios e cartões
   return rescore(pred, result);
@@ -597,7 +621,7 @@ function comboSuggest(J0, perBand = 2, X) {
 const API = {
   DEFAULTS, REV, setParams, getParams,
   goalsFrom, sides, isFinished, kickoffTs, formOf, teamRatings, adjustForm, expectedGoals, joint,
-  evaluate, toResult, buildPrediction, rescore, confidence, GROUPS, COUNT_GROUPS, countJoint, comboProb, comboSuggest, nbPmf, cparams, COUNT, applyRef,
+  evaluate, toResult, buildPrediction, rescore, confidence, GROUPS, COUNT_GROUPS, countJoint, comboProb, comboSuggest, nbPmf, cparams, COUNT, applyRef, absence, applyAbs,
 };
 // Node (gerador e testes) e navegador (o site usa o mesmo motor no construtor de aposta)
 if (typeof module !== 'undefined' && module.exports) module.exports = API;

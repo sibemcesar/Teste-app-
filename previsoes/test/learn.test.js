@@ -146,3 +146,28 @@ console.log('ok - parâmetros novos entram no modelo');
   assert.deepStrictEqual(E4.applyRef(2, 2, { avg: 6, g: 300 }, E4.cparams('K')), { x: 2, y: 2 }, 'refW = 0 não altera nada');
   console.log('ok árbitro nos cartões aprendido com cautela');
 }
+
+// --- ausências: aprende o peso só se ajuda ---
+{
+  const E6 = require('../lib/engine'), L6 = require('../lib/learn');
+  const mkAb = (ka, kd, n, seed) => {
+    let s = seed; const rnd = () => { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; };
+    const ms = [];
+    for (let i = 0; i < n; i++) {
+      const l0 = [1.2 + rnd() * 0.8, 1 + rnd() * 0.6], ab = { h: [rnd() * 0.5, rnd() * 0.4], a: [rnd() * 0.5, rnd() * 0.4], l0 };
+      const l = E6.applyAbs(l0[0], l0[1], ab, { absAtt: ka, absDef: kd }), J = E6.joint(l.lh, l.la, 0.45, 0, 0);
+      let u = rnd(), pick = J[J.length - 1]; for (const c of J) { u -= c.p; if (u <= 0) { pick = c; break; } }
+      ms.push({ finished: true, score: { home: pick.h, away: pick.a }, prediction: { v: 2, sh: 0.45, ab, xg: l0 } });
+    }
+    return [{ matches: ms }];
+  };
+  const real = L6.fitAbs(mkAb(1, 0.5, 2500, 31));
+  assert.ok(real.used && real.absAtt > 0.4, 'efeito real: aprende (' + JSON.stringify(real) + ')');
+  for (const seed of [2, 6]) { const none = L6.fitAbs(mkAb(0, 0, 800, seed)); assert.ok(!none.used, 'sem efeito: não adota (seed ' + seed + ', ' + JSON.stringify(none) + ')'); }
+  assert.strictEqual(L6.fitAbs(mkAb(1, 1, 60, 3)), null, 'poucos jogos');
+  E6.setParams({ absAtt: 0.5, absDef: 0 });
+  const a = E6.applyAbs(1.5, 1.2, { h: [0.4, 0], a: [0, 0] }); assert.ok(a.lh < 1.5 && a.la === 1.2, 'ataque que falta marca menos');
+  E6.setParams(null);
+  assert.deepStrictEqual(E6.applyAbs(1.5, 1.2, { h: [0.4, 0.3], a: [0.2, 0.1] }), { lh: 1.5, la: 1.2 }, 'pesos 0: não altera');
+  console.log('ok ausências aprendidas com cautela');
+}

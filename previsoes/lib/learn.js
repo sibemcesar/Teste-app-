@@ -197,6 +197,34 @@ function learnCounts(days) {
   return out;
 }
 
+// Ausências: testa pesos de ataque/defesa e só adota com ganho claro nos jogos em que havia dados de ausências
+function fitAbs(days) {
+  const rows = [];
+  for (const d of days) for (const m of d.matches || []) {
+    const p = m.prediction;
+    if (!m.finished || !m.score || !p || p.v !== 2 || !p.ab || !p.ab.l0) continue;
+    rows.push({ l0: p.ab.l0, ab: p.ab, sh: p.sh || D.half1Share, h: m.score.home, a: m.score.away });
+  }
+  const n = rows.length;
+  if (n < MIN_GAMES) return null;
+  const ll = (P) => rows.map((r) => {
+    const l = E.applyAbs(r.l0[0], r.l0[1], r.ab, P), J = E.joint(l.lh, l.la, r.sh, 0, 0);
+    let pr = 0; for (const c of J) if (c.h === r.h && c.a === r.a) pr += c.p;
+    return Math.log(Math.max(pr, 1e-9));
+  });
+  const cur = E.getParams(), base = ll({ absAtt: cur.absAtt || 0, absDef: cur.absDef || 0 });
+  let best = { absAtt: 0, absDef: 0, gain: 0, se: 0 };
+  for (let ka = 0; ka <= 1.001; ka += 0.25) for (let kd = 0; kd <= 1.001; kd += 0.25) {
+    if (!ka && !kd) continue;
+    const l = ll({ absAtt: ka, absDef: kd }), d = l.map((x, i) => x - base[i]);
+    const gain = mean(d), se = Math.sqrt(d.reduce((s, x) => s + (x - gain) ** 2, 0) / (n - 1) / n);
+    if (gain > best.gain) best = { absAtt: ka, absDef: kd, gain, se };
+  }
+  const used = best.gain > 0.002 && best.gain > 2 * best.se;
+  const r3 = (x) => Math.round(x * 1000) / 1000;
+  return { n, used, gain: r3(best.gain), se: r3(best.se), ...(used ? { absAtt: r3(shrinkTo(best.absAtt, 0, n, 100)), absDef: r3(shrinkTo(best.absDef, 0, n, 100)) } : {}) };
+}
+
 // Dixon-Coles: testa vários valores de rho nos golos reais e só adota se o ganho for claro (acima de 2 erros-padrão)
 function fitRho(days) {
   const rows = [];
@@ -230,13 +258,15 @@ function learn(days, prev) {
   const b = fitBtts(bttsRows(days));
   const dc = fitRho(days);
   const cn = learnCounts(days);
+  const ab = fitAbs(days);
   const counts = {};
   for (const sp of ['C', 'K']) { if (cn[sp].used) counts[sp] = cn[sp].params; else if (prev && prev.params && prev.params.counts && prev.params.counts[sp]) counts[sp] = prev.params.counts[sp]; } // sem ganho novo: mantém o que já estava
-  const params = { ...(g.status === 'ativo' && g.params ? g.params : {}), ...(b && b.used ? { bttsShift: b.shift } : {}), ...(dc && dc.used ? { dcRho: dc.rho } : {}), ...(Object.keys(counts).length ? { counts } : {}) };
-  if (!Object.keys(params).length) return { ...g, btts: b, dc, cn };
+  const params = { ...(g.status === 'ativo' && g.params ? g.params : {}), ...(b && b.used ? { bttsShift: b.shift } : {}), ...(dc && dc.used ? { dcRho: dc.rho } : {}), ...(Object.keys(counts).length ? { counts } : {}),
+    ...(ab && ab.used ? { absAtt: ab.absAtt, absDef: ab.absDef } : (prev && prev.params && (prev.params.absAtt || prev.params.absDef) ? { absAtt: prev.params.absAtt || 0, absDef: prev.params.absDef || 0 } : {})) };
+  if (!Object.keys(params).length) return { ...g, btts: b, dc, cn, ab };
   const same = prev && prev.status === 'ativo' && JSON.stringify(prev.params) === JSON.stringify(params);
-  const reasons = [g.status === 'ativo' ? 'Golos: parâmetros aprendidos e validados.' : null, b && b.used ? 'Ambas marcam: o modelo estava ' + (b.shift < 0 ? 'otimista' : 'pessimista') + ' (z = ' + b.z + ').' : null, dc && dc.used ? 'Resultados baixos (0-0, 1-1): correção aprendida.' : null, cn.C.used ? 'Escanteios: aprendido e validado.' : null, cn.K.used ? 'Cartões: aprendido e validado.' : null].filter(Boolean);
-  return { ...g, status: 'ativo', params, version: same ? prev.version : (prev && prev.version || 0) + 1, reason: reasons.join(' '), btts: b, dc, cn };
+  const reasons = [g.status === 'ativo' ? 'Golos: parâmetros aprendidos e validados.' : null, b && b.used ? 'Ambas marcam: o modelo estava ' + (b.shift < 0 ? 'otimista' : 'pessimista') + ' (z = ' + b.z + ').' : null, dc && dc.used ? 'Resultados baixos (0-0, 1-1): correção aprendida.' : null, cn.C.used ? 'Escanteios: aprendido e validado.' : null, cn.K.used ? 'Cartões: aprendido e validado.' : null, ab && ab.used ? 'Ausências e escalações: aprendido e validado.' : null].filter(Boolean);
+  return { ...g, status: 'ativo', params, version: same ? prev.version : (prev && prev.version || 0) + 1, reason: reasons.join(' '), btts: b, dc, cn, ab };
 }
 
-module.exports = { learn, rowsFrom, fit, loglik, bttsRows, fitBtts, fitRho, learnCounts, countRows, MIN_GAMES };
+module.exports = { learn, rowsFrom, fit, loglik, bttsRows, fitBtts, fitRho, fitAbs, learnCounts, countRows, MIN_GAMES };

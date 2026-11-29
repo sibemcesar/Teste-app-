@@ -53,5 +53,23 @@ console.log('ok - odds convertidas para os nossos mercados');
   assert.strictEqual(S.parseReferee({ data: { referee: null } }), null);
   assert.strictEqual(S.parseReferee({ data: { referee: { id: 'r', name: 'Novo', career: { games: 3, yellow_cards: 9, red_cards: 0 } } } }).a, undefined, 'poucos jogos: sem média');
   console.log('ok - árbitro lido e em cache');
-  console.log('4 testes passaram');
+  // contexto: plantel, ausências e onze confirmado
+  assert.strictEqual(S.parseValue('€12.5m'), 12.5e6); assert.strictEqual(S.parseValue('800k'), 8e5); assert.strictEqual(S.parseValue(3e6), 3e6); assert.strictEqual(S.parseValue(null), 0);
+  const pl = Array.from({ length: 16 }, (_, i) => ({ id: 'p' + i, name: 'J' + i, position: i < 2 ? 'G' : i < 7 ? 'D' : 'F', market_value: (20 - i) * 1e6 }));
+  global.fetch = async (url) => {
+    const j = /players/.test(url) ? { data: pl } : /injuries/.test(url) ? { data: { injuries: [{ player_id: 'p0', active: true }, { player_id: 'p9', active: false }], suspensions: [{ player_id: 'p8', active: true }] } }
+      : /lineups/.test(url) ? { data: { confirmed: /mt_ok/.test(url), type: /mt_ok/.test(url) ? 'team_sheet' : 'predicted', home: { starting_xi: pl.slice(0, 11).map((x) => ({ id: x.id })) }, away: { starting_xi: pl.slice(1, 12).map((x) => ({ id: x.id })) } } } : {};
+    return { ok: true, status: 200, headers: { get: () => null }, text: async () => '', json: async () => j };
+  };
+  const sq = await S.squad('t9'); assert.strictEqual(sq.length, 16); assert.deepStrictEqual(sq[0], ['p0', 'G', 20e6, 'J0']);
+  const inj = await S.injured('t9'); assert.deepStrictEqual(inj, ['p0', 'p8'], 'só os ativos (lesão e suspensão)');
+  assert.strictEqual(await S.lineup('mt_pred'), null, 'onze previsto não conta');
+  const lu = await S.lineup('mt_ok'); assert.strictEqual(lu.home.length, 11);
+  const E5 = require('../lib/engine');
+  const ab = E5.absence(sq, inj, null);
+  assert.ok(ab.sD > 0 && ab.sA > 0 && ab.names.includes('J0'), 'guarda-redes ausente conta na defesa, avançado no ataque');
+  const abx = E5.absence(sq, null, lu.home); assert.ok(abx.ids.length > 0 && abx.ids.length <= 3, 'jogadores valiosos fora do onze');
+  assert.strictEqual(E5.absence(sq.slice(0, 5), [], null), null, 'plantel curto: sem dados');
+  console.log('ok - plantel, ausências e onze confirmado');
+  console.log('5 testes passaram');
 })().catch((e) => { console.error(e); process.exit(1); });

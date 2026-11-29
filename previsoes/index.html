@@ -407,6 +407,7 @@
         // jogo terminado: só o resultado e se a dica acertou (as probabilidades são para os jogos por acontecer)
         tipHtml += '<div class="conf">' + (m.preGame ? '<span>registada antes do jogo</span>' : '<span>calculada depois do jogo</span>') + resMark(b.hit) + '</div>';
       } else {
+        if (m.absent) tipHtml += '<div class="note" style="margin:4px 0">' + (m.absent.src === 'xi' ? 'Fora do onze confirmado (entre os mais valiosos)' : 'Ausentes (lesão ou suspensão)') + (m.absent.h.length ? ' · ' + esc(m.home.name) + ': ' + esc(m.absent.h.join(', ')) : '') + (m.absent.a.length ? ' · ' + esc(m.away.name) + ': ' + esc(m.absent.a.join(', ')) : '') + '</div>';
         if (m.referee) tipHtml += '<div class="note" style="margin:4px 0">Árbitro: ' + esc(m.referee.n) + (m.referee.a ? ' · ' + String(m.referee.a).replace('.', ',') + ' cartões por jogo (' + m.referee.g + ' jogos)' : '') + '</div>';
         tipHtml += '<div class="conf"><span>Confiança ' + esc(b.confidence) + '</span><span>Golos esperados ' + p.xg[0] + ' – ' + p.xg[1] + '</span>' +
           (cs ? '<span>Resultado mais provável ' + esc(cs.label) + ' (' + pct(cs.prob) + ')</span>' : '') + '</div>';

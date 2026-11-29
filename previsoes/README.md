@@ -120,3 +120,10 @@ Não corrige tudo: só afina médias de golos. Se o modelo for otimista por caus
 - Para cada jogo por acontecer o gerador pede `/football/matches/{id}/referee` (cache em `data/arbitros.json`: 12 h se há árbitro, 3 h se ainda não foi nomeado; `REFEREE_BUDGET` = 60 pedidos por execução; só com a quota acima de 30%). O árbitro aparece no cartão do jogo, com a média de cartões por jogo da carreira.
 - Quando o árbitro é nomeado depois da previsão, o jogo (que ainda não começou) é recalculado uma vez.
 - No modelo dos cartões, `refW` mistura a média do árbitro (encolhida com poucos jogos) com o esperado das equipas. Fica a 0 até a aprendizagem provar, em jogos que não viu, que ajuda (precisa de ≥ 100 jogos com árbitro e ganho > 2 erros-padrão).
+
+## Lesões, suspensões e onze confirmado
+- Para jogos que começam nas próximas 36 h, o gerador lê o plantel de cada equipa (`/teams/{id}/players`, valor de mercado; cache 7 dias), as lesões e suspensões atuais (`/teams/{id}/injuries-suspensions`; cache 12 h) e, a menos de 100 minutos do jogo, o onze confirmado (`/matches/{id}/lineups`). Tudo em `data/contexto.json`. Orçamentos por execução: `SQUAD_BUDGET` 60, `INJURY_BUDGET` 80, `LINEUP_BUDGET` 30; só com a quota mensal acima de 30%.
+- A importância de cada jogador é medida pelo valor de mercado dentro dos 14 mais valiosos do plantel: a fatia que falta no ataque (avançados e médios) e na defesa (defesas e guarda-redes). Com o onze confirmado, conta quem dos 14 mais valiosos não está no onze.
+- No modelo (`absAtt`, `absDef`, em `engine.applyAbs`): ataque que falta reduz os golos esperados da equipa; defesa que falta aumenta os do adversário. Os pesos ficam em 0 até a aprendizagem (≥ 150 jogos com ausências, ganho > 2 erros-padrão) provar que ajuda. Cada previsão guarda as ausências (`ab`) e as médias antes delas (`ab.l0`).
+- O jogo por acontecer é recalculado quando a lista de ausentes muda ou quando o onze é confirmado. No cartão aparece quem falta.
+- Limite: só ligas com valor de mercado no plantel têm efeito; sem esses dados nada muda.

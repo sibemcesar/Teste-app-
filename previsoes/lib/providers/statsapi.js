@@ -188,6 +188,82 @@ async function teamXg(teamId, seasonId) {
   }
 }
 
+// Contexto do jogo: plantéis (valor de mercado), lesões/suspensões e onze inicial. Um pedido por equipa/jogo, em cache (data/contexto.json).
+const ctx = { sq: new Map(), inj: new Map(), lu: new Map() };
+let ctxDirty = false;
+const bud = { sq: Number(process.env.SQUAD_BUDGET) || 60, inj: Number(process.env.INJURY_BUDGET) || 80, lu: Number(process.env.LINEUP_BUDGET) || 30 };
+const SQ_TTL = 7 * 86400000, INJ_TTL = 12 * 3600000, LU_TTL = 20 * 60000;
+const loadCtxCache = (obj) => { for (const k of ['sq', 'inj', 'lu']) for (const [id, v] of Object.entries((obj && obj[k]) || {})) ctx[k].set(id, v); };
+const dumpCtxCache = () => {
+  if (!ctxDirty) return null;
+  const out = { sq: {}, inj: {}, lu: {} }, keep = Date.now() - 3 * 86400000;
+  for (const [k, v] of ctx.sq) if (v.t > Date.now() - SQ_TTL) out.sq[k] = v;
+  for (const k of ['inj', 'lu']) for (const [id, v] of ctx[k]) if (v.t > keep) out[k][id] = v;
+  return out;
+};
+// valor de mercado: número, texto ("€12.5m", "800k") ou objeto { value }
+function parseValue(v) {
+  if (v && typeof v === 'object') v = v.value != null ? v.value : v.amount;
+  if (typeof v === 'number') return v > 0 ? v : 0;
+  const m = /([\d]+(?:[.,]\d+)?)\s*([kKmMbB])?/.exec(String(v == null ? '' : v));
+  if (!m) return 0;
+  const n = Number(m[1].replace(',', '.')), u = (m[2] || '').toLowerCase();
+  return n * (u === 'k' ? 1e3 : u === 'm' ? 1e6 : u === 'b' ? 1e9 : 1);
+}
+async function squad(teamId) {
+  const c = ctx.sq.get(String(teamId));
+  if (c && Date.now() - c.t < SQ_TTL) return c.p.length ? c.p : null;
+  if (bud.sq <= 0) return c && c.p.length ? c.p : null;
+  bud.sq--;
+  try {
+    const j = await get('/football/teams/' + teamId + '/players');
+    const p = ((j && j.data) || []).map((x) => [x.id, x.position || '', parseValue(x.market_value), x.name || x.short_name || '']).filter((x) => x[0] && x[2] > 0).sort((a, b) => b[2] - a[2]).slice(0, 25);
+    ctx.sq.set(String(teamId), { t: Date.now(), p }); ctxDirty = true;
+    return p.length ? p : null;
+  } catch (e) {
+    if (e.status === 429) throw e;
+    ctx.sq.set(String(teamId), { t: Date.now() - SQ_TTL + 86400000, p: [] }); ctxDirty = true; // sem dados: tenta daqui a 1 dia
+    return null;
+  }
+}
+// ids dos jogadores indisponíveis agora (lesionados + suspensos). undefined = sem orçamento; null = sem dados
+async function injured(teamId) {
+  const c = ctx.inj.get(String(teamId));
+  if (c && Date.now() - c.t < INJ_TTL) return c.ids;
+  if (bud.inj <= 0) return c ? c.ids : undefined;
+  bud.inj--;
+  try {
+    const j = await get('/football/teams/' + teamId + '/injuries-suspensions');
+    const d = (j && j.data) || {};
+    const ids = [...(d.injuries || []), ...(d.suspensions || [])].filter((r) => r && r.player_id && r.active !== false).map((r) => r.player_id);
+    ctx.inj.set(String(teamId), { t: Date.now(), ids }); ctxDirty = true;
+    return ids;
+  } catch (e) {
+    if (e.status === 429) throw e;
+    ctx.inj.set(String(teamId), { t: Date.now(), ids: [] }); ctxDirty = true;
+    return undefined;
+  }
+}
+// onze inicial confirmado ({ home: [ids], away: [ids] }) ou null (ainda não confirmado / sem dados)
+async function lineup(matchId) {
+  const c = ctx.lu.get(String(matchId));
+  if (c && (c.ok || Date.now() - c.t < LU_TTL)) return c.ok ? c.l : null;
+  if (bud.lu <= 0) return null;
+  bud.lu--;
+  try {
+    const j = await get('/football/matches/' + matchId + '/lineups');
+    const d = (j && j.data) || j || {};
+    const ids = (t) => ((t && t.starting_xi) || []).map((x) => x.id).filter(Boolean);
+    const ok = (d.confirmed === true || d.type === 'team_sheet') && ids(d.home).length >= 10 && ids(d.away).length >= 10;
+    ctx.lu.set(String(matchId), ok ? { t: Date.now(), ok: true, l: { home: ids(d.home), away: ids(d.away) } } : { t: Date.now(), ok: false }); ctxDirty = true;
+    return ok ? { home: ids(d.home), away: ids(d.away) } : null;
+  } catch (e) {
+    if (e.status === 429) throw e;
+    ctx.lu.set(String(matchId), { t: Date.now(), ok: false }); ctxDirty = true;
+    return null;
+  }
+}
+
 // Árbitro de cada jogo por acontecer (um pedido por jogo, em cache: data/arbitros.json). Serve para os cartões e para mostrar no app.
 const REF_TTL_FOUND = 12 * 3600 * 1000, REF_TTL_NONE = 3 * 3600 * 1000; // o árbitro costuma ser nomeado perto do jogo
 const refCache = new Map(); // match id → { t, r } ou { t, none }
@@ -301,7 +377,7 @@ async function matchOdds(id) {
   try {
     const j = await get('/football/matches/' + id + '/odds', { bookmaker: 'pinnacle,bet365' });
     const o = parseOdds(j);
-    if (!o && !oddsLogged) { oddsLogged = true; console.log('odds: formato inesperado:', JSON.stringify(j).slice(0, 300)); }
+    if (!o && !oddsLogged && ((j && j.data && j.data.bookmakers) || []).length) { oddsLogged = true; console.log('odds: formato inesperado:', JSON.stringify(j).slice(0, 300)); }
     oddsCache.set(String(id), o ? { t: Date.now(), o } : { t: Date.now(), none: true }); oddsDirty = true;
     return o;
   } catch (e) {
@@ -351,4 +427,4 @@ async function matchStats(id) {
 const quotaInfo = () => quota;
 const requestsUsed = () => reqCount;
 
-module.exports = { name: 'statsapi', listFixtures, history, pool, toFixture, teamXg, loadXgCache, dumpXgCache, matchStats, matchOdds, parseOdds, loadOddsCache, dumpOddsCache, standings, loadStandingsCache, dumpStandingsCache, referee, parseReferee, loadRefereeCache, dumpRefereeCache, loadStatsCache, dumpStatsCache, statsBudgetLeft, quotaInfo, requestsUsed };
+module.exports = { name: 'statsapi', listFixtures, history, pool, toFixture, teamXg, loadXgCache, dumpXgCache, matchStats, matchOdds, parseOdds, loadOddsCache, dumpOddsCache, standings, loadStandingsCache, dumpStandingsCache, referee, parseReferee, loadRefereeCache, dumpRefereeCache, squad, injured, lineup, parseValue, loadCtxCache, dumpCtxCache, loadStatsCache, dumpStatsCache, statsBudgetLeft, quotaInfo, requestsUsed };
