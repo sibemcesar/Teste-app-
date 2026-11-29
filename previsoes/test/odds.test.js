@@ -47,5 +47,11 @@ console.log('ok - odds convertidas para os nossos mercados');
   assert.strictEqual(cd.comp_1.rows.length, 2); assert.deepStrictEqual(cd.comp_1.rows[0], { p: 1, id: 't1', n: 'Alfa', mp: 10, w: 7, d: 2, l: 1, gf: 20, ga: 8, pts: 23 });
   assert.strictEqual(cd.comp_1.rows[1].g, 'A');
   console.log('ok - classificação convertida e em cache');
-  console.log('3 testes passaram');
+  global.fetch = async (url) => ({ ok: true, status: 200, headers: { get: () => null }, text: async () => '', json: async () => ({ data: { match_id: 'm1', referee: { id: 'ref_1', name: 'Chris K', career: { games: 322, yellow_cards: 1176, red_cards: 28, yellow_red_cards: 12 } } } }) });
+  const rf = await S.referee('m1');
+  assert.strictEqual(rf.n, 'Chris K'); assert.strictEqual(rf.g, 322); assert.strictEqual(rf.a, 3.74); // (1176+28)/322
+  assert.strictEqual(S.parseReferee({ data: { referee: null } }), null);
+  assert.strictEqual(S.parseReferee({ data: { referee: { id: 'r', name: 'Novo', career: { games: 3, yellow_cards: 9, red_cards: 0 } } } }).a, undefined, 'poucos jogos: sem média');
+  console.log('ok - árbitro lido e em cache');
+  console.log('4 testes passaram');
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -146,14 +146,17 @@ function countRows(days, sp) {
   for (const d of days) for (const m of d.matches || []) {
     const p = m.prediction, a = m.extra && m.extra[key];
     if (!m.finished || !p || p.v !== 2 || !p.cb || !p.cb[sp] || !a) continue;
-    rows.push({ ts: Date.parse(m.startingAt) || 0, bh: p.cb[sp][0], ba: p.cb[sp][1], x: a[0], y: a[1] });
+    rows.push({ ts: Date.parse(m.startingAt) || 0, bh: p.cb[sp][0], ba: p.cb[sp][1], x: a[0], y: a[1], ...(sp === 'K' && p.rf ? { rf: { avg: p.rf[0], g: p.rf[1] } } : {}) });
   }
   return rows.sort((u, v) => u.ts - v.ts);
 }
 function countLL(th, rows, max) {
   const lam = (b, f) => clamp(th.w * b * f + (1 - th.w) * th.avg, 0.2, max / 2);
   const lg = (mean, k) => Math.log(Math.max(E.nbPmf(mean, th.disp, max)[Math.min(k, max)] || 0, 1e-9));
-  return rows.map((r) => lg(lam(r.bh, th.homeF), r.x) + lg(lam(r.ba, th.awayF), r.y));
+  return rows.map((r) => {
+    const v = r.rf && th.refW > 0 ? E.applyRef(lam(r.bh, th.homeF), lam(r.ba, th.awayF), r.rf, { ...th, max }) : { x: lam(r.bh, th.homeF), y: lam(r.ba, th.awayF) };
+    return lg(v.x, r.x) + lg(v.y, r.y);
+  });
 }
 function fitCount(rows, th0, max) {
   const n = rows.length, sum = (f) => rows.reduce((s, r) => s + f(r), 0);
@@ -170,7 +173,14 @@ function fitCount(rows, th0, max) {
   }
   const r3 = (x) => Math.round(x * 1000) / 1000;
   const t = best.th;
-  return { w: r3(t.w), homeF: r3(t.homeF), awayF: r3(t.awayF), disp: r3(t.disp) };
+  let refW = th0.refW || 0;
+  // peso do árbitro (só cartões, e só com jogos suficientes que tenham árbitro)
+  if (th0.refW !== undefined && rows.filter((r) => r.rf).length >= 100) {
+    let bl = -Infinity;
+    for (let rw = 0; rw <= 0.601; rw += 0.1) { const l = mean(countLL({ ...t, refW: rw }, rows, max)); if (l > bl) { bl = l; refW = rw; } }
+    refW = shrinkTo(refW, 0, rows.filter((r) => r.rf).length, 100);
+  }
+  return { w: r3(t.w), homeF: r3(t.homeF), awayF: r3(t.awayF), disp: r3(t.disp), ...(th0.refW !== undefined ? { refW: r3(refW) } : {}) };
 }
 function learnCounts(days) {
   const out = {};

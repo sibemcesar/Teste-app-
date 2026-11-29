@@ -188,6 +188,39 @@ async function teamXg(teamId, seasonId) {
   }
 }
 
+// Árbitro de cada jogo por acontecer (um pedido por jogo, em cache: data/arbitros.json). Serve para os cartões e para mostrar no app.
+const REF_TTL_FOUND = 12 * 3600 * 1000, REF_TTL_NONE = 3 * 3600 * 1000; // o árbitro costuma ser nomeado perto do jogo
+const refCache = new Map(); // match id → { t, r } ou { t, none }
+let refDirty = false, refBudget = Number(process.env.REFEREE_BUDGET) || 60;
+const loadRefereeCache = (obj) => { for (const [k, v] of Object.entries(obj || {})) refCache.set(k, v); };
+const dumpRefereeCache = () => {
+  if (!refDirty) return null;
+  const keep = Date.now() - 3 * 86400000, out = {};
+  for (const [k, v] of refCache) if (v.t > keep) out[k] = v;
+  return out;
+};
+function parseReferee(j) {
+  const r = j && j.data && j.data.referee;
+  if (!r || !r.name) return null;
+  const c = r.career || {}, g = Number(c.games) || 0, cards = (Number(c.yellow_cards) || 0) + (Number(c.red_cards) || 0);
+  return { id: r.id, n: r.name, g, ...(g >= 10 ? { a: Math.round((cards / g) * 100) / 100 } : {}) };
+}
+async function referee(matchId) {
+  const c = refCache.get(String(matchId));
+  if (c && Date.now() - c.t < (c.none ? REF_TTL_NONE : REF_TTL_FOUND)) return c.none ? null : c.r;
+  if (refBudget <= 0) return c && !c.none ? c.r : undefined;
+  refBudget--;
+  try {
+    const r = parseReferee(await get('/football/matches/' + matchId + '/referee'));
+    refCache.set(String(matchId), r ? { t: Date.now(), r } : { t: Date.now(), none: true }); refDirty = true;
+    return r;
+  } catch (e) {
+    if (e.status === 429) throw e;
+    refCache.set(String(matchId), { t: Date.now(), none: true }); refDirty = true;
+    return null;
+  }
+}
+
 // Classificação de cada liga (um pedido por liga, em cache de 12 h, também entre execuções: data/classificacoes.json)
 const ST_TTL = 12 * 3600 * 1000;
 const stCache = new Map(); // competition_id → { t, sid, name, rows }
@@ -318,4 +351,4 @@ async function matchStats(id) {
 const quotaInfo = () => quota;
 const requestsUsed = () => reqCount;
 
-module.exports = { name: 'statsapi', listFixtures, history, pool, toFixture, teamXg, loadXgCache, dumpXgCache, matchStats, matchOdds, parseOdds, loadOddsCache, dumpOddsCache, standings, loadStandingsCache, dumpStandingsCache, loadStatsCache, dumpStatsCache, statsBudgetLeft, quotaInfo, requestsUsed };
+module.exports = { name: 'statsapi', listFixtures, history, pool, toFixture, teamXg, loadXgCache, dumpXgCache, matchStats, matchOdds, parseOdds, loadOddsCache, dumpOddsCache, standings, loadStandingsCache, dumpStandingsCache, referee, parseReferee, loadRefereeCache, dumpRefereeCache, loadStatsCache, dumpStatsCache, statsBudgetLeft, quotaInfo, requestsUsed };

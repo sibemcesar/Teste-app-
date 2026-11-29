@@ -121,3 +121,28 @@ console.log('ok - parâmetros novos entram no modelo');
   E3.setParams(null);
   console.log('ok escanteios e cartões aprendidos com validação');
 }
+
+// --- árbitro nos cartões: aprende o peso só se ajuda ---
+{
+  const E4 = require('../lib/engine'), L4 = require('../lib/learn');
+  const mkK = (refW, n, seed) => {
+    let s = seed; const rnd = () => { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; };
+    const draw = (mean, disp, max) => { const P = E4.nbPmf(mean, disp, max); let u = rnd(); for (let k = 0; k <= max; k++) { u -= P[k]; if (u <= 0) return k; } return max; };
+    const K = E4.COUNT.K, ms = [];
+    for (let i = 0; i < n; i++) {
+      const bh = 1.6 + rnd() * 1.2, ba = 1.6 + rnd() * 1.2, ra = 2.5 + rnd() * 4, g = 200;
+      const lam = (b, f) => K.w * b * f + (1 - K.w) * K.avg;
+      const v = E4.applyRef(lam(bh, K.homeF), lam(ba, K.awayF), { avg: ra, g }, { ...K, refW });
+      ms.push({ finished: true, startingAt: new Date(1e12 + i * 3600000).toISOString(), extra: { k: [draw(v.x, K.disp, 16), draw(v.y, K.disp, 16)] }, prediction: { v: 2, cb: { K: [bh, ba] }, rf: [ra, g] } });
+    }
+    return [{ matches: ms }];
+  };
+  const real = L4.learnCounts(mkK(0.5, 5000, 21));
+  assert.ok(real.K.used && real.K.params.refW > 0.2, 'árbitro influencia de verdade: aprende peso > 0.2 (' + JSON.stringify(real.K) + ')');
+  for (const seed of [4, 9]) { const none = L4.learnCounts(mkK(0, 800, seed)); assert.ok(!none.K.used || none.K.params.refW < 0.15, 'sem efeito: não dá peso ao árbitro (seed ' + seed + ')'); }
+  E4.setParams({ counts: { K: { refW: 0.4 } } });
+  const a = E4.applyRef(2, 2, { avg: 6, g: 300 }, E4.cparams('K')); assert.ok(a.x > 2 && a.y > 2, 'árbitro de muitos cartões sobe o esperado');
+  E4.setParams(null);
+  assert.deepStrictEqual(E4.applyRef(2, 2, { avg: 6, g: 300 }, E4.cparams('K')), { x: 2, y: 2 }, 'refW = 0 não altera nada');
+  console.log('ok árbitro nos cartões aprendido com cautela');
+}

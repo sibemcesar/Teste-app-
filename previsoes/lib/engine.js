@@ -292,7 +292,7 @@ add('htft', 'Intervalo / final (HT/FT)', htft);
 // Distribuição binomial negativa (variam mais do que a Poisson). x = equipa da casa, y = visitante.
 const COUNT = {
   C: { avg: 5.0, disp: 1.35, homeF: 1.06, awayF: 0.94, w: 0.75, max: 30 }, // escanteios por equipa (w = peso da forma recente)
-  K: { avg: 2.0, disp: 1.2, homeF: 0.97, awayF: 1.03, w: 0.75, max: 16 }, // cartões (amarelos + vermelhos) por equipa
+  K: { avg: 2.0, disp: 1.2, homeF: 0.97, awayF: 1.03, w: 0.75, refW: 0, max: 16 }, // cartões (refW = peso da média de cartões do árbitro; fica 0 até o modelo provar que ajuda) (amarelos + vermelhos) por equipa
 };
 // valores em uso: os de partida, com o que o modelo já aprendeu por cima
 const cparams = (space) => ({ ...COUNT[space], ...((PARAMS.counts || {})[space] || {}) });
@@ -402,7 +402,14 @@ function confidence(prob) {
 }
 
 // cs (opcional) = { C: { h: [{f,a}], a: [{f,a}] }, K: {...} }: escanteios e cartões recentes de cada equipa
-function buildPrediction(formHome, formAway, result, league, xs, cs) {
+// Árbitro: mistura a média de cartões da carreira dele (encolhida para a média geral com poucos jogos) com o total esperado das equipas
+function applyRef(x, y, ref, C) {
+  if (!ref || !ref.g || !(ref.avg > 0) || !(C.refW > 0)) return { x, y };
+  const prior = C.avg * 2, rs = (ref.avg * ref.g + prior * 10) / (ref.g + 10), tot = x + y;
+  const f = ((1 - C.refW) * tot + C.refW * rs) / tot;
+  return { x: clamp(x * f, 0.2, C.max / 2), y: clamp(y * f, 0.2, C.max / 2) };
+}
+function buildPrediction(formHome, formAway, result, league, xs, cs, ref) {
   const xg = expectedGoals(formHome, formAway, league, xs);
   if (!xg) return null;
   const J = joint(xg.lh, xg.la);
@@ -431,6 +438,7 @@ function buildPrediction(formHome, formAway, result, league, xs, cs) {
   for (const sp of ['C', 'K']) {
     const e = cs && cs[sp] && expectedCount(cs[sp].h, cs[sp].a, sp);
     if (!e) continue;
+    if (sp === 'K') Object.assign(e, applyRef(e.x, e.y, ref, cparams('K')));
     const Jc = countJoint(e.x, e.y, sp);
     counts[sp] = [Math.round(e.x * 100) / 100, Math.round(e.y * 100) / 100];
     bases[sp] = [Math.round(e.bh * 1000) / 1000, Math.round(e.ba * 1000) / 1000];
@@ -460,6 +468,7 @@ function buildPrediction(formHome, formAway, result, league, xs, cs) {
   }
   if (counts.C) pred.cx = counts.C;
   if (counts.K) pred.kx = counts.K;
+  if (ref && ref.g && ref.avg > 0) pred.rf = [Math.round(ref.avg * 100) / 100, ref.g]; // árbitro usado: média de cartões por jogo e nº de jogos
   if (counts.C || counts.K) pred.cb = bases; // bases brutas (sem vantagem de casa): servem para a aprendizagem de escanteios e cartões
   return rescore(pred, result);
 }
@@ -588,7 +597,7 @@ function comboSuggest(J0, perBand = 2, X) {
 const API = {
   DEFAULTS, REV, setParams, getParams,
   goalsFrom, sides, isFinished, kickoffTs, formOf, teamRatings, adjustForm, expectedGoals, joint,
-  evaluate, toResult, buildPrediction, rescore, confidence, GROUPS, COUNT_GROUPS, countJoint, comboProb, comboSuggest, nbPmf, cparams, COUNT,
+  evaluate, toResult, buildPrediction, rescore, confidence, GROUPS, COUNT_GROUPS, countJoint, comboProb, comboSuggest, nbPmf, cparams, COUNT, applyRef,
 };
 // Node (gerador e testes) e navegador (o site usa o mesmo motor no construtor de aposta)
 if (typeof module !== 'undefined' && module.exports) module.exports = API;

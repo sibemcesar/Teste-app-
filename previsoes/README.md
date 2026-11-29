@@ -115,3 +115,8 @@ Não corrige tudo: só afina médias de golos. Se o modelo for otimista por caus
 ## Classificações
 - Para cada liga com jogos por acontecer, o gerador pede `/football/competitions/{id}/seasons/{season}/standings` (cache de 12 h, `STANDINGS_BUDGET` = 40 pedidos por execução, só com a quota mensal acima de 30%) e guarda em `data/classificacoes.json`.
 - No app, cada liga tem o botão "Classificação" (J, V, E, D, saldo de golos, pontos), com as equipas que jogam nesse dia destacadas. Taças sem tabela mostram "indisponível".
+
+## Árbitro e cartões
+- Para cada jogo por acontecer o gerador pede `/football/matches/{id}/referee` (cache em `data/arbitros.json`: 12 h se há árbitro, 3 h se ainda não foi nomeado; `REFEREE_BUDGET` = 60 pedidos por execução; só com a quota acima de 30%). O árbitro aparece no cartão do jogo, com a média de cartões por jogo da carreira.
+- Quando o árbitro é nomeado depois da previsão, o jogo (que ainda não começou) é recalculado uma vez.
+- No modelo dos cartões, `refW` mistura a média do árbitro (encolhida com poucos jogos) com o esperado das equipas. Fica a 0 até a aprendizagem provar, em jogos que não viu, que ajuda (precisa de ≥ 100 jogos com árbitro e ganho > 2 erros-padrão).
