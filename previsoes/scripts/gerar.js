@@ -65,11 +65,18 @@ async function main() {
   let ok = 0, falhas = 0;
 
   // i negativo = dias futuros: amanhã (-1) e depois de amanhã (-2). i = 0 é hoje, 1..7 são os dias passados.
-  for (let i = -2; i <= 7; i++) {
+  // Mais para trás (8..7+BACKFILL_DAYS) preenche-se aos poucos, no máximo BACKFILL_PER_RUN dias por execução: mais jogos terminados
+  // = mais dados para o modelo aprender. São previsões calculadas depois dos jogos (sem espreitar o resultado) e não contam como "antes do jogo".
+  const backDays = process.env.BACKFILL_DAYS === undefined ? 30 : Number(process.env.BACKFILL_DAYS) || 0;
+  const perRun = process.env.BACKFILL_PER_RUN === undefined ? 2 : Number(process.env.BACKFILL_PER_RUN) || 0;
+  let filled = 0;
+  for (let i = -2; i <= 7 + backDays; i++) {
     const date = iso(now - i * DAY);
     const file = path.join(DATA, date + '.json');
     const old = readJson(file);
     if (i >= 2 && old && upToDate(old)) { ok++; continue; } // dias fechados não se mexem (poupa pedidos à API)
+    if (i > 7 && (filled >= perRun || (old && old.matches && old.matches.length === 0))) continue; // preenchimento gradual; dias vazios ficam como estão
+    if (i > 7) filled++;
     try {
       const fresh = await buildDay(date, old);
       fresh.matches = merge(fresh, old);

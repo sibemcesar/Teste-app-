@@ -212,9 +212,34 @@
 
   // ---------- UI ----------
   // Aceita previsões em formato antigo (markets) e novo (groups)
+  // Calibração global: só corrige uma faixa de probabilidade quando o histórico mostra um desvio claro (amostra grande e |z| ≥ 3).
+  // Hoje o modelo está bem calibrado, por isso quase nada muda; se um dia deslizar, as chances mostradas acompanham o que acerta de verdade.
+  function calAdj(pr) {
+    if (!calBins) return pr;
+    for (var i = 0; i < calBins.length; i++) {
+      var b = calBins[i];
+      if (pr >= b.from && pr < b.to && b.n >= 300) {
+        var a = b.avgProb, r = b.hits / b.n;
+        if (Math.abs((r - a) / Math.sqrt(Math.max(a * (1 - a), 0.0025) / b.n)) >= 3) return Math.min(0.999, Math.max(0.001, pr + (r - a)));
+      }
+    }
+    return pr;
+  }
+  var calCopy = new WeakMap();
+  function calibrate(p) {
+    if (!calBins || !calBins.length) return p;
+    var c = calCopy.get(p);
+    if (c && c.bins === calBins) return c.v;
+    var v = Object.assign({}, p, {
+      best: p.best ? Object.assign({}, p.best, { prob: calAdj(p.best.prob) }) : p.best,
+      groups: p.groups.map(function (g) { return Object.assign({}, g, { options: (g.options || []).map(function (o) { return Object.assign({}, o, { prob: calAdj(o.prob) }); }) }); })
+    });
+    calCopy.set(p, { bins: calBins, v: v });
+    return v;
+  }
   function norm(p) {
     if (!p) return null;
-    if (p.groups) return p;
+    if (p.groups) return calibrate(p);
     return { xg: p.xg, best: p.best, groups: [{ key: 'old', label: 'Mercados principais', options: (p.markets || []).map(function (x) {
       return { id: x.key, label: x.label + ': ' + x.pickLabel, prob: x.prob, hit: x.hit }; }) }] };
   }
@@ -649,6 +674,7 @@
   $('#perf').addEventListener('click', function () { if (perfOn) showDay(current); else showStats(); });
   buildBar();
   showDay(0);
+  loadCal().then(function () { if (cache && calBins && calBins.length) render(); });
 })();
 </script>
 </body>

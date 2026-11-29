@@ -32,7 +32,9 @@ async function buildDay(date, old) {
     for (let i = 0; i < todo.length; i += 6) {
       await Promise.allSettled(todo.slice(i, i + 6).flatMap((f) => { const { home, away } = E.sides(f); return home && away ? [P.history(home.id, date), P.history(away.id, date)] : []; }));
     }
-    if (todo.length) ratings = E.teamRatings(await P.pool());
+    // só jogos anteriores a este dia (os históricos carregados incluem jogos mais recentes, usados noutros dias)
+    const dayStart = Date.parse(date + 'T00:00:00Z');
+    if (todo.length) ratings = E.teamRatings((await P.pool()).filter((x) => E.kickoffTs(x) < dayStart));
   }
 
   for (const f of fixtures) {
