@@ -89,3 +89,35 @@ console.log('ok - parâmetros novos entram no modelo');
   assert.strictEqual(L.fitRho(mkDays(0, 50, 3)), null, 'poucos jogos: não ajusta');
   console.log('ok Dixon-Coles aprendido com cautela');
 }
+
+// --- escanteios e cartões: aprende com validação, não adota ruído ---
+{
+  const E3 = require('../lib/engine'), L3 = require('../lib/learn');
+  const mkCounts = (th, n, seed) => {
+    let s = seed; const rnd = () => { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; };
+    const draw = (mean, disp, max) => { const P = E3.nbPmf(mean, disp, max); let u = rnd(); for (let k = 0; k <= max; k++) { u -= P[k]; if (u <= 0) return k; } return max; };
+    const ms = [];
+    for (let i = 0; i < n; i++) {
+      const bh = 3.5 + rnd() * 3, ba = 3 + rnd() * 3, lam = (b, f) => th.w * b * f + (1 - th.w) * th.avg;
+      ms.push({ finished: true, startingAt: new Date(1e12 + i * 3600000).toISOString(), extra: { c: [draw(lam(bh, th.homeF), th.disp, 30), draw(lam(ba, th.awayF), th.disp, 30)] },
+        prediction: { v: 2, cb: { C: [bh, ba] } } });
+    }
+    return [{ matches: ms }];
+  };
+  const D0 = E3.COUNT.C;
+  const real = L3.learnCounts(mkCounts({ avg: D0.avg, w: 0.4, homeF: 1.3, awayF: 0.8, disp: 1.9 }, 900, 11));
+  assert.ok(real.C.used && real.C.params, 'diferença real nos escanteios: adota');
+  assert.ok(real.C.params.w < 0.75 && real.C.params.homeF > D0.homeF, 'aprendeu o sentido certo (w ' + real.C.params.w + ', casa ' + real.C.params.homeF + ')');
+  assert.strictEqual(real.K.used, false, 'cartões sem dados: não adota');
+  for (const seed of [3, 5, 8]) {
+    const none = L3.learnCounts(mkCounts({ avg: D0.avg, w: D0.w, homeF: D0.homeF, awayF: D0.awayF, disp: D0.disp }, 600, seed));
+    assert.strictEqual(none.C.used, false, 'modelo já certo: não adota ruído (seed ' + seed + ', ganho ' + none.C.gain + ')');
+  }
+  assert.strictEqual(L3.learnCounts(mkCounts({ avg: D0.avg, w: 0.4, homeF: 1.3, awayF: 0.8, disp: 1.9 }, 60, 2)).C.used, false, 'poucos jogos: não aprende');
+  // os parâmetros aprendidos chegam mesmo ao cálculo
+  E3.setParams({ counts: { C: { w: 0.5 } } });
+  assert.strictEqual(E3.cparams('C').w, 0.5);
+  assert.strictEqual(E3.cparams('C').avg, D0.avg);
+  E3.setParams(null);
+  console.log('ok escanteios e cartões aprendidos com validação');
+}

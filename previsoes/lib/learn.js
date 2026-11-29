@@ -138,6 +138,55 @@ function fitBtts(rows) {
   return { n, z: Math.round(z * 100) / 100, shift, used: true };
 }
 
+// ---------- escanteios e cartões ----------
+// Ajusta, para cada um, o peso da forma recente, a vantagem de casa/fora e a dispersão, com validação em jogos que o ajuste não viu.
+const MIN_COUNT = Number(process.env.LEARN_MIN_COUNT) || 150;
+function countRows(days, sp) {
+  const rows = [], key = sp === 'C' ? 'c' : 'k';
+  for (const d of days) for (const m of d.matches || []) {
+    const p = m.prediction, a = m.extra && m.extra[key];
+    if (!m.finished || !p || p.v !== 2 || !p.cb || !p.cb[sp] || !a) continue;
+    rows.push({ ts: Date.parse(m.startingAt) || 0, bh: p.cb[sp][0], ba: p.cb[sp][1], x: a[0], y: a[1] });
+  }
+  return rows.sort((u, v) => u.ts - v.ts);
+}
+function countLL(th, rows, max) {
+  const lam = (b, f) => clamp(th.w * b * f + (1 - th.w) * th.avg, 0.2, max / 2);
+  const lg = (mean, k) => Math.log(Math.max(E.nbPmf(mean, th.disp, max)[Math.min(k, max)] || 0, 1e-9));
+  return rows.map((r) => lg(lam(r.bh, th.homeF), r.x) + lg(lam(r.ba, th.awayF), r.y));
+}
+function fitCount(rows, th0, max) {
+  const n = rows.length, sum = (f) => rows.reduce((s, r) => s + f(r), 0);
+  let best = null;
+  for (let w = 0.4; w <= 0.951; w += 0.05) {
+    // vantagem de casa/fora pelo método dos momentos: a média prevista iguala a média real
+    const hf = clamp((sum((r) => r.x) - n * (1 - w) * th0.avg) / (w * sum((r) => r.bh)), 0.6, 1.6);
+    const af = clamp((sum((r) => r.y) - n * (1 - w) * th0.avg) / (w * sum((r) => r.ba)), 0.6, 1.6);
+    for (let disp = 1.02; disp <= 2.3; disp += 0.08) {
+      const th = { ...th0, w, homeF: shrinkTo(hf, th0.homeF, n, 100), awayF: shrinkTo(af, th0.awayF, n, 100), disp };
+      const ll = mean(countLL(th, rows, max));
+      if (!best || ll > best.ll) best = { ll, th };
+    }
+  }
+  const r3 = (x) => Math.round(x * 1000) / 1000;
+  const t = best.th;
+  return { w: r3(t.w), homeF: r3(t.homeF), awayF: r3(t.awayF), disp: r3(t.disp) };
+}
+function learnCounts(days) {
+  const out = {};
+  for (const sp of ['C', 'K']) {
+    const rows = countRows(days, sp), max = E.COUNT[sp].max;
+    if (rows.length < MIN_COUNT) { out[sp] = { n: rows.length, used: false }; continue; }
+    const cut = Math.floor(rows.length * 0.7), train = rows.slice(0, cut), test = rows.slice(cut);
+    const th0 = E.cparams(sp);
+    const a = countLL(th0, test, max), b = countLL({ ...th0, ...fitCount(train, th0, max) }, test, max);
+    const d = b.map((x, i) => x - a[i]), gain = mean(d), se = Math.sqrt(d.reduce((s, x) => s + (x - gain) ** 2, 0) / Math.max(1, d.length - 1) / d.length);
+    const used = gain > 0.002 && gain > 2 * se;
+    out[sp] = { n: rows.length, used, gain: Math.round(gain * 10000) / 10000, se: Math.round(se * 10000) / 10000, ...(used ? { params: fitCount(rows, th0, max) } : {}) };
+  }
+  return out;
+}
+
 // Dixon-Coles: testa vários valores de rho nos golos reais e só adota se o ganho for claro (acima de 2 erros-padrão)
 function fitRho(days) {
   const rows = [];
@@ -170,11 +219,14 @@ function learn(days, prev) {
   const g = learnGoals(days, prev);
   const b = fitBtts(bttsRows(days));
   const dc = fitRho(days);
-  const params = { ...(g.status === 'ativo' && g.params ? g.params : {}), ...(b && b.used ? { bttsShift: b.shift } : {}), ...(dc && dc.used ? { dcRho: dc.rho } : {}) };
-  if (!Object.keys(params).length) return { ...g, btts: b, dc };
+  const cn = learnCounts(days);
+  const counts = {};
+  for (const sp of ['C', 'K']) { if (cn[sp].used) counts[sp] = cn[sp].params; else if (prev && prev.params && prev.params.counts && prev.params.counts[sp]) counts[sp] = prev.params.counts[sp]; } // sem ganho novo: mantém o que já estava
+  const params = { ...(g.status === 'ativo' && g.params ? g.params : {}), ...(b && b.used ? { bttsShift: b.shift } : {}), ...(dc && dc.used ? { dcRho: dc.rho } : {}), ...(Object.keys(counts).length ? { counts } : {}) };
+  if (!Object.keys(params).length) return { ...g, btts: b, dc, cn };
   const same = prev && prev.status === 'ativo' && JSON.stringify(prev.params) === JSON.stringify(params);
-  const reasons = [g.status === 'ativo' ? 'Golos: parâmetros aprendidos e validados.' : null, b && b.used ? 'Ambas marcam: o modelo estava ' + (b.shift < 0 ? 'otimista' : 'pessimista') + ' (z = ' + b.z + ').' : null, dc && dc.used ? 'Resultados baixos (0-0, 1-1): correção aprendida.' : null].filter(Boolean);
-  return { ...g, status: 'ativo', params, version: same ? prev.version : (prev && prev.version || 0) + 1, reason: reasons.join(' '), btts: b, dc };
+  const reasons = [g.status === 'ativo' ? 'Golos: parâmetros aprendidos e validados.' : null, b && b.used ? 'Ambas marcam: o modelo estava ' + (b.shift < 0 ? 'otimista' : 'pessimista') + ' (z = ' + b.z + ').' : null, dc && dc.used ? 'Resultados baixos (0-0, 1-1): correção aprendida.' : null, cn.C.used ? 'Escanteios: aprendido e validado.' : null, cn.K.used ? 'Cartões: aprendido e validado.' : null].filter(Boolean);
+  return { ...g, status: 'ativo', params, version: same ? prev.version : (prev && prev.version || 0) + 1, reason: reasons.join(' '), btts: b, dc, cn };
 }
 
-module.exports = { learn, rowsFrom, fit, loglik, bttsRows, fitBtts, fitRho, MIN_GAMES };
+module.exports = { learn, rowsFrom, fit, loglik, bttsRows, fitBtts, fitRho, learnCounts, countRows, MIN_GAMES };

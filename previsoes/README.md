@@ -101,3 +101,8 @@ Não corrige tudo: só afina médias de golos. Se o modelo for otimista por caus
 - O preenchimento de dias antigos só corre se sobrarem pelo menos `BACKFILL_MIN_QUOTA` pedidos no mês (50 000) e gasta no máximo `BACKFILL_MAX_REQUESTS` (600) por execução.
 - Com menos de 10% da quota mensal, só se atualizam hoje, amanhã e depois de amanhã.
 - Cada execução regista no log quantos pedidos fez e quantos restam no mês.
+
+## Escanteios e cartões que aprendem
+- Cada previsão guarda as bases brutas (`cb`) de escanteios e cartões. Com ≥ 150 jogos terminados com estatísticas (`LEARN_MIN_COUNT`), `lib/learn.js` ajusta, para cada um: o peso da forma recente, a vantagem de casa/fora e a dispersão (binomial negativa).
+- Só adota o ajuste se previr melhor, em jogos que não viu, do que os valores atuais (ganho > 0,002 e > 2 erros-padrão). Os valores ficam em `data/modelo.json` (`params.counts`) e aparecem na caixa "Aprendizagem do modelo".
+- `REV` subiu para 6: os jogos por acontecer são recalculados para passarem a guardar as bases.

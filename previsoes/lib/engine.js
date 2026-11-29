@@ -17,13 +17,14 @@ const DEFAULTS = Object.freeze({
   xgWeight: 0.5, // peso do xG da época (estatísticas dos jogos) face aos golos recentes, quando há xG das duas equipas
   dcRho: 0, // Dixon-Coles: <0 = mais 0-0 e 1-1, menos 1-0 e 0-1. Fica em 0 até o modelo provar, com os resultados, que ajuda (lib/learn.js)
   adjStrength: 1, // 0 = ignora a qualidade dos adversários, 1 = ajuste completo pelos ratings das equipas
+  counts: {}, // escanteios (C) e cartões (K) aprendidos: { C: { w, homeF, awayF, disp } } — por cima de COUNT
   bttsShift: 0, // correção (em logit) à probabilidade de ambas marcarem, aprendida dos resultados
   leagues: {}, // média própria de algumas ligas: { "Premier League": 1.5 }
 });
 // REV muda quando o modelo muda de forma: previsões de jogos que ainda não começaram são recalculadas.
-const REV = 5;
+const REV = 6;
 let PARAMS = { ...DEFAULTS };
-const setParams = (p) => { PARAMS = { ...DEFAULTS, ...(p || {}), leagues: { ...((p && p.leagues) || {}) } }; };
+const setParams = (p) => { PARAMS = { ...DEFAULTS, ...(p || {}), leagues: { ...((p && p.leagues) || {}) }, counts: { ...((p && p.counts) || {}) } }; };
 const getParams = () => PARAMS;
 const N = 8; // golos máximos por equipa em cada parte (a cauda além disto é desprezável)
 
@@ -290,9 +291,11 @@ add('htft', 'Intervalo / final (HT/FT)', htft);
 // Três "espaços" de probabilidade independentes: G = golos {h,a,h1,a1}, C = escanteios {x,y}, K = cartões {x,y}.
 // Distribuição binomial negativa (variam mais do que a Poisson). x = equipa da casa, y = visitante.
 const COUNT = {
-  C: { avg: 5.0, disp: 1.35, homeF: 1.06, awayF: 0.94, max: 30 }, // escanteios por equipa
-  K: { avg: 2.0, disp: 1.2, homeF: 0.97, awayF: 1.03, max: 16 }, // cartões (amarelos + vermelhos) por equipa
+  C: { avg: 5.0, disp: 1.35, homeF: 1.06, awayF: 0.94, w: 0.75, max: 30 }, // escanteios por equipa (w = peso da forma recente)
+  K: { avg: 2.0, disp: 1.2, homeF: 0.97, awayF: 1.03, w: 0.75, max: 16 }, // cartões (amarelos + vermelhos) por equipa
 };
+// valores em uso: os de partida, com o que o modelo já aprendeu por cima
+const cparams = (space) => ({ ...COUNT[space], ...((PARAMS.counts || {})[space] || {}) });
 const COUNT_GROUPS = [];
 function countGroup(space, key, label, lines, total) {
   const options = [];
@@ -326,10 +329,10 @@ function wavgRows(rows, k) {
 // rows = [{ f, a }] (a favor da equipa / contra), mais recente primeiro. Devolve as médias esperadas de cada equipa.
 function expectedCount(rowsH, rowsA, space) {
   if (!rowsH || !rowsA || rowsH.length < 3 || rowsA.length < 3) return null;
-  const C = COUNT[space], w = 0.75;
+  const C = cparams(space), w = C.w;
   const bh = (wavgRows(rowsH, 'f') + wavgRows(rowsA, 'a')) / 2;
   const ba = (wavgRows(rowsA, 'f') + wavgRows(rowsH, 'a')) / 2;
-  return { x: clamp(w * bh * C.homeF + (1 - w) * C.avg, 0.2, C.max / 2), y: clamp(w * ba * C.awayF + (1 - w) * C.avg, 0.2, C.max / 2) };
+  return { x: clamp(w * bh * C.homeF + (1 - w) * C.avg, 0.2, C.max / 2), y: clamp(w * ba * C.awayF + (1 - w) * C.avg, 0.2, C.max / 2), bh, ba };
 }
 function nbPmf(mean, disp, max) {
   if (disp <= 1.001) return pmf(mean, max);
@@ -338,7 +341,7 @@ function nbPmf(mean, disp, max) {
   return out;
 }
 function countJoint(lx, ly, space) {
-  const C = COUNT[space], A = nbPmf(lx, C.disp, C.max), B = nbPmf(ly, C.disp, C.max), J = [];
+  const C = cparams(space), A = nbPmf(lx, C.disp, C.max), B = nbPmf(ly, C.disp, C.max), J = [];
   let tot = 0;
   for (let x = 0; x <= C.max; x++) for (let y = 0; y <= C.max; y++) { const p = A[x] * B[y]; J.push({ x, y, p }); tot += p; }
   for (const r of J) r.p /= tot;
@@ -424,12 +427,13 @@ function buildPrediction(formHome, formAway, result, league, xs, cs) {
   };
   groups.splice(groups.findIndex((g) => g.key === 'tg'), 0, csGroup);
   // escanteios e cartões (só se houver estatísticas suficientes das duas equipas)
-  const counts = {};
+  const counts = {}, bases = {};
   for (const sp of ['C', 'K']) {
     const e = cs && cs[sp] && expectedCount(cs[sp].h, cs[sp].a, sp);
     if (!e) continue;
     const Jc = countJoint(e.x, e.y, sp);
     counts[sp] = [Math.round(e.x * 100) / 100, Math.round(e.y * 100) / 100];
+    bases[sp] = [Math.round(e.bh * 1000) / 1000, Math.round(e.ba * 1000) / 1000];
     for (const g of COUNT_GROUPS) {
       if (g.space !== sp) continue;
       groups.push({ key: g.key, label: g.label, options: g.options.map((op) => ({ id: op.id, label: op.label, prob: round3(probOf(Jc, op)) })) });
@@ -456,6 +460,7 @@ function buildPrediction(formHome, formAway, result, league, xs, cs) {
   }
   if (counts.C) pred.cx = counts.C;
   if (counts.K) pred.kx = counts.K;
+  if (counts.C || counts.K) pred.cb = bases; // bases brutas (sem vantagem de casa): servem para a aprendizagem de escanteios e cartões
   return rescore(pred, result);
 }
 
@@ -583,7 +588,7 @@ function comboSuggest(J0, perBand = 2, X) {
 const API = {
   DEFAULTS, REV, setParams, getParams,
   goalsFrom, sides, isFinished, kickoffTs, formOf, teamRatings, adjustForm, expectedGoals, joint,
-  evaluate, toResult, buildPrediction, rescore, confidence, GROUPS, COUNT_GROUPS, countJoint, comboProb, comboSuggest,
+  evaluate, toResult, buildPrediction, rescore, confidence, GROUPS, COUNT_GROUPS, countJoint, comboProb, comboSuggest, nbPmf, cparams, COUNT,
 };
 // Node (gerador e testes) e navegador (o site usa o mesmo motor no construtor de aposta)
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
