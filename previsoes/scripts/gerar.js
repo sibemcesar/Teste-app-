@@ -21,6 +21,7 @@ function merge(fresh, old) {
   const oldById = new Map(((old && old.matches) || []).map((m) => [m.id, m]));
   return fresh.matches.map((m) => {
     const o = oldById.get(m.id);
+    if (!m.odds && o && o.odds) m.odds = o.odds; // odds já guardadas (também as de fecho, depois do apito)
     const started = m.finished || Date.parse(m.startingAt) <= Date.parse(fresh.generatedAt);
     if (o && o.prediction && o.prediction.v === 2 && (!m.prediction || started)) {
       // previsão já registada: congelada (só se atualizam os acertos). Antes do apito, uma previsão nova (modelo mais recente) substitui a antiga.
@@ -50,7 +51,8 @@ async function main() {
   const xgFile = path.join(DATA, 'xg-equipas.json');
   const prov = process.env.STATSAPI_KEY ? require('../lib/providers/statsapi') : null;
   const stFile = path.join(DATA, 'stats-jogos.json');
-  if (prov) { prov.loadXgCache(readJson(xgFile)); prov.loadStatsCache(readJson(stFile)); }
+  const odFile = path.join(DATA, 'odds-jogos.json');
+  if (prov) { prov.loadXgCache(readJson(xgFile)); prov.loadStatsCache(readJson(stFile)); if (prov.loadOddsCache) prov.loadOddsCache(readJson(odFile)); }
   // parâmetros aprendidos (se já houver e tiverem passado a validação)
   const modelFile = path.join(DATA, 'modelo.json');
   const prevModel = readJson(modelFile);
@@ -108,6 +110,8 @@ async function main() {
   if (prov) {
     const sdump = prov.dumpStatsCache();
     if (sdump && JSON.stringify(sdump) !== JSON.stringify(readJson(stFile))) fs.writeFileSync(stFile, JSON.stringify(sdump) + '\n');
+    const odump = prov.dumpOddsCache && prov.dumpOddsCache();
+    if (odump && JSON.stringify(odump) !== JSON.stringify(readJson(odFile))) fs.writeFileSync(odFile, JSON.stringify(odump) + '\n');
     const q = prov.quotaInfo();
     console.log('Pedidos nesta execução: ' + (reqs() - startReqs));
     if (q) console.log('Quota mensal TheStatsAPI: restam ' + q.remaining + ' de ' + q.limit + ' pedidos');

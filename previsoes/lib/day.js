@@ -83,6 +83,12 @@ async function buildDay(date, old) {
       const [th, ta] = await Promise.all([teamRows(home.id, fh), teamRows(away.id, fa)]);
       cs = { C: { h: th.C, a: ta.C }, K: { h: th.K, a: ta.K } };
     }
+    // odds das casas (só jogos que ainda não começaram, e só com a quota mensal folgada)
+    let odds = null;
+    if (P.matchOdds && !finished && kick > Date.now()) {
+      const q = P.quotaInfo && P.quotaInfo();
+      if (!(q && q.limit && q.remaining < 0.3 * q.limit)) odds = await P.matchOdds(f.id);
+    }
     const formStr = (rows) => rows.slice(0, 5).map((r) => (r.gf > r.ga ? 'V' : r.gf === r.ga ? 'E' : 'D'));
 
     const prediction = frozen ? null : E.buildPrediction(E.adjustForm(fh, ratings), E.adjustForm(fa, ratings), E.toResult(final, ht, extra), f.league && f.league.name, xs, cs);
@@ -97,6 +103,7 @@ async function buildDay(date, old) {
       score: final,
       ht,
       ...(extra ? { extra } : {}),
+      ...(odds ? { odds } : {}),
       home: { name: home.name, logo: home.image_path || '', form: formStr(fh) },
       away: { name: away.name, logo: away.image_path || '', form: formStr(fa) },
       prediction,

@@ -188,6 +188,69 @@ async function teamXg(teamId, seasonId) {
   }
 }
 
+// Odds das casas de apostas (Pinnacle de preferência, senão Bet365) para jogos por acontecer. Um pedido por jogo, em cache (data/odds-jogos.json).
+// Só serve para comparar com a odd justa do modelo: não altera as previsões.
+const ODDS_TTL = (Number(process.env.ODDS_TTL_HOURS) || 6) * 3600 * 1000;
+const oddsCache = new Map(); // id → { t, o } ou { t, none: true }
+let oddsDirty = false, oddsBudget = Number(process.env.ODDS_BUDGET) || 60; // pedidos de odds por execução
+const loadOddsCache = (obj) => { for (const [k, v] of Object.entries(obj || {})) oddsCache.set(k, v); };
+const dumpOddsCache = () => {
+  if (!oddsDirty) return null;
+  const keep = Date.now() - 3 * 86400000, out = {};
+  for (const [k, v] of oddsCache) if (v.t > keep) out[k] = v;
+  return out;
+};
+const priceOf = (sel) => {
+  const v = sel && typeof sel === 'object' ? (sel.last_seen != null ? sel.last_seen : sel.opening) : sel;
+  const n = Number(v);
+  return n > 1 ? Math.round(n * 100) / 100 : null;
+};
+// escolhe a casa e converte para os ids dos nossos mercados. Devolve null se não houver nada utilizável.
+function parseOdds(j) {
+  const d = (j && j.data) || j || {};
+  const bks = Array.isArray(d.bookmakers) ? d.bookmakers : [];
+  const pick = ['pinnacle', 'bet365'].map((n) => bks.find((b) => String(b.bookmaker || '').toLowerCase().replace(/[^a-z0-9]/g, '').includes(n))).find(Boolean) || bks[0];
+  if (!pick || !pick.markets) return null;
+  const M = pick.markets, m = {};
+  const put = (id, sel) => { const p = priceOf(sel); if (p) m[id] = p; };
+  const lines = (mk, prefix, wanted) => {
+    const src = M[mk]; if (!src) return;
+    const entries = Array.isArray(src) ? src.map((x) => [x.line != null ? x.line : x.key, x]) : Object.entries(src);
+    for (const [line, v] of entries) {
+      const l = String(Number(line));
+      if (!wanted.includes(l) || !v) continue;
+      put(prefix + ':o' + l, v.over); put(prefix + ':u' + l, v.under);
+    }
+  };
+  const mo = M.match_odds;
+  if (mo) { put('1x2:1', mo.home); put('1x2:X', mo.draw); put('1x2:2', mo.away); }
+  lines('total_goals', 'ou', ['0.5', '1.5', '2.5', '3.5', '4.5']);
+  if (M.btts) { put('btts:Y', M.btts.yes); put('btts:N', M.btts.no); }
+  const dc = M.double_chance;
+  if (dc) { put('dc:1X', dc.home_draw); put('dc:12', dc.home_away); put('dc:X2', dc.draw_away); }
+  lines('match_corners', 'ck', ['7.5', '8.5', '9.5', '10.5', '11.5', '12.5']);
+  return Object.keys(m).length ? { bk: String(pick.bookmaker || ''), m } : null;
+}
+// devolve { bk, m }, null (sem odds) ou undefined (orçamento esgotado: tenta noutra execução)
+async function matchOdds(id) {
+  const c = oddsCache.get(String(id));
+  if (c && Date.now() - c.t < ODDS_TTL) return c.none ? null : c.o;
+  if (oddsBudget <= 0) return c && !c.none ? c.o : undefined;
+  oddsBudget--;
+  try {
+    const j = await get('/football/matches/' + id + '/odds', { bookmaker: 'pinnacle,bet365' });
+    const o = parseOdds(j);
+    if (!o && !oddsLogged) { oddsLogged = true; console.log('odds: formato inesperado:', JSON.stringify(j).slice(0, 300)); }
+    oddsCache.set(String(id), o ? { t: Date.now(), o } : { t: Date.now(), none: true }); oddsDirty = true;
+    return o;
+  } catch (e) {
+    if (e.status === 429) throw e;
+    oddsCache.set(String(id), { t: Date.now(), none: true }); oddsDirty = true; // 404 = jogo sem odds; outros erros: tenta de novo mais tarde
+    return null;
+  }
+}
+let oddsLogged = false;
+
 // Estatísticas de um jogo terminado: escanteios e cartões (amarelos + vermelhos), por equipa. Um pedido por jogo, em cache
 // permanente (um jogo terminado não muda), também entre execuções (data/stats-jogos.json).
 // Devolve { c: [casa, fora], k: [casa, fora] }, null (sem estatísticas) ou undefined (ainda desconhecido: orçamento esgotado).
@@ -227,4 +290,4 @@ async function matchStats(id) {
 const quotaInfo = () => quota;
 const requestsUsed = () => reqCount;
 
-module.exports = { name: 'statsapi', listFixtures, history, pool, toFixture, teamXg, loadXgCache, dumpXgCache, matchStats, loadStatsCache, dumpStatsCache, statsBudgetLeft, quotaInfo, requestsUsed };
+module.exports = { name: 'statsapi', listFixtures, history, pool, toFixture, teamXg, loadXgCache, dumpXgCache, matchStats, matchOdds, parseOdds, loadOddsCache, dumpOddsCache, loadStatsCache, dumpStatsCache, statsBudgetLeft, quotaInfo, requestsUsed };

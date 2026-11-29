@@ -106,3 +106,8 @@ Não corrige tudo: só afina médias de golos. Se o modelo for otimista por caus
 - Cada previsão guarda as bases brutas (`cb`) de escanteios e cartões. Com ≥ 150 jogos terminados com estatísticas (`LEARN_MIN_COUNT`), `lib/learn.js` ajusta, para cada um: o peso da forma recente, a vantagem de casa/fora e a dispersão (binomial negativa).
 - Só adota o ajuste se previr melhor, em jogos que não viu, do que os valores atuais (ganho > 0,002 e > 2 erros-padrão). Os valores ficam em `data/modelo.json` (`params.counts`) e aparecem na caixa "Aprendizagem do modelo".
 - `REV` subiu para 6: os jogos por acontecer são recalculados para passarem a guardar as bases.
+
+## Odds das casas de apostas
+- Para cada jogo por acontecer (e só com a quota mensal acima de 30%), o gerador pede `/football/matches/{id}/odds` (Pinnacle de preferência, senão Bet365) e guarda no jogo `odds: { bk, m: { "1x2:1": 1.95, ... } }`: 1X2, mais/menos golos, ambas marcam, dupla hipótese e escanteios.
+- Cache em `data/odds-jogos.json` (`ODDS_TTL_HOURS`, 6 por defeito); `ODDS_BUDGET` (60 por defeito) limita os pedidos de odds por execução.
+- No app, a odd da casa aparece junto da odd justa; a verde quando chance do modelo × odd da casa ≥ 1,05. Não altera as previsões: serve para comparar. Uma diferença grande costuma ser erro do modelo (as casas sabem de lesões e escalações).

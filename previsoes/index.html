@@ -76,6 +76,8 @@
   .safe .wins .wbtn{text-align:center;line-height:1.25}
   .safe .wins .wbtn small{font-size:12px}
   .safe .tot b{color:var(--tx)}
+  .bk{font-size:11px;color:var(--tx)}
+  .bk.val{color:var(--ok);font-weight:700}
   .found{color:var(--mut);font-size:12px;margin:4px 0 8px}
   details.bb{margin-top:8px}
   .bbh{font-size:12px;color:var(--mut);margin:10px 0 6px}
@@ -273,7 +275,12 @@
     return '';
   }
 
-  function groupsHtml(p) {
+  // odd da casa de apostas (se houver) e se o modelo vê valor: chance do modelo × odd da casa ≥ 1,05
+  function bkOdd(odds, id, prob) {
+    var v = odds && odds.m && odds.m[id];
+    return v ? { v: v, val: prob * v >= 1.05 } : null;
+  }
+  function groupsHtml(p, odds) {
     var n = 0;
     var html = p.groups.map(function (g) {
       if (!g.options || !g.options.length) return '';
@@ -284,7 +291,7 @@
         var w = Math.round(o.prob * 100);
         return '<tr' + (o.prob === max && g.options.length > 1 ? ' class="hi"' : '') + '><td class="n">' + esc(o.label) + '</td>' +
           '<td class="pr" style="background:linear-gradient(90deg,#26344d ' + w + '%,transparent ' + w + '%)">' + pct(o.prob) + '</td>' +
-          '<td class="od" title="Odd justa">' + oddOf(o.prob) + '</td><td class="mk">' + smallMark(o.hit) + '</td></tr>';
+          '<td class="od" title="Odd justa (e, por baixo, a odd da casa)">' + oddOf(o.prob) + (function () { var b = bkOdd(odds, o.id, o.prob); return b ? '<br><small class="bk' + (b.val ? ' val' : '') + '">' + b.v.toFixed(2) + '</small>' : ''; })() + '</td><td class="mk">' + smallMark(o.hit) + '</td></tr>';
       }).join('') + '</table>';
     }).join('');
     return { html: html, n: n };
@@ -384,7 +391,8 @@
       var cs = null;
       p.groups.forEach(function (g) { if (g.key === 'cs' && g.options[0]) cs = g.options[0]; });
       tipHtml = '<div class="tip"><span class="lbl">TIP:</span><span class="pill">' + esc(b.short || b.label) + ': ' + esc(b.pickLabel) +
-        '</span><span class="pct">' + pct(b.prob) + '</span><span class="odd" title="Odd justa segundo o modelo">' + oddOf(b.prob) + '</span></div>';
+        '</span><span class="pct">' + pct(b.prob) + '</span><span class="odd" title="Odd justa segundo o modelo">' + oddOf(b.prob) + '</span>' +
+        (function () { var k = bkOdd(m.odds, b.id, b.prob); return k ? '<span class="odd bk' + (k.val ? ' val' : '') + '" title="Odd da casa de apostas' + (m.odds.bk ? ' (' + esc(m.odds.bk) + ')' : '') + '">casa ' + k.v.toFixed(2) + '</span>' : ''; })() + '</div>';
       if (m.finished) {
         // jogo terminado: só o resultado e se a dica acertou (as probabilidades são para os jogos por acontecer)
         tipHtml += '<div class="conf">' + (m.preGame ? '<span>registada antes do jogo</span>' : '<span>calculada depois do jogo</span>') + resMark(b.hit) + '</div>';
@@ -396,9 +404,9 @@
           tipHtml += '<div class="conf"><span>xG por jogo · ' + esc(m.home.name) + ' ' + f1(p.st.h[0]) + ' marca, ' + f1(p.st.h[1]) + ' sofre</span><span>' +
             esc(m.away.name) + ' ' + f1(p.st.a[0]) + ' marca, ' + f1(p.st.a[1]) + ' sofre</span></div>';
         }
-        var g = groupsHtml(p);
+        var g = groupsHtml(p, m.odds);
         rows = '<details><summary class="btn">Ver todas as probabilidades (' + g.n + ')</summary>' +
-          '<p class="note">Probabilidade · odd justa (1 ÷ probabilidade). A opção mais provável de cada mercado está a negrito.</p>' + g.html +
+          '<p class="note">Probabilidade · odd justa (1 ÷ probabilidade). A opção mais provável de cada mercado está a negrito.' + (m.odds ? ' Por baixo da odd justa está a odd da casa' + (m.odds.bk ? ' (' + esc(m.odds.bk) + ')' : '') + '; a verde, o modelo vê mais de 5% de valor. Se a diferença for grande, desconfia do modelo: as casas sabem de lesões e escalações.' : '') + '</p>' + g.html +
           '<div class="chips">Forma ' + esc(m.home.name) + ': ' + chips(m.home.form) + '</div>' +
           '<div class="chips">Forma ' + esc(m.away.name) + ': ' + chips(m.away.form) + '</div></details>' + bbShell(m, p);
       }
@@ -462,7 +470,7 @@
       if (!SAFE_KEYS[g.key]) return;
       (g.options || []).forEach(function (o) {
         var e = calibrated(o.prob);
-        if (!best || e > best.prob || (e === best.prob && o.prob > best.raw)) best = { short: 'Mais seguro', pickLabel: plainPick(g.key, o.label), prob: e, raw: o.prob, confidence: e >= 0.8 ? 'alta' : e >= 0.65 ? 'média' : 'baixa', hit: null };
+        if (!best || e > best.prob || (e === best.prob && o.prob > best.raw)) best = { id: o.id, short: 'Mais seguro', pickLabel: plainPick(g.key, o.label), prob: e, raw: o.prob, confidence: e >= 0.8 ? 'alta' : e >= 0.65 ? 'média' : 'baixa', hit: null };
       });
     });
     return best;
