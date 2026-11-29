@@ -111,3 +111,7 @@ Não corrige tudo: só afina médias de golos. Se o modelo for otimista por caus
 - Para cada jogo por acontecer (e só com a quota mensal acima de 30%), o gerador pede `/football/matches/{id}/odds` (Pinnacle de preferência, senão Bet365) e guarda no jogo `odds: { bk, m: { "1x2:1": 1.95, ... } }`: 1X2, mais/menos golos, ambas marcam, dupla hipótese e escanteios.
 - Cache em `data/odds-jogos.json` (`ODDS_TTL_HOURS`, 6 por defeito); `ODDS_BUDGET` (60 por defeito) limita os pedidos de odds por execução.
 - No app, a odd da casa aparece junto da odd justa; a verde quando chance do modelo × odd da casa ≥ 1,05. Não altera as previsões: serve para comparar. Uma diferença grande costuma ser erro do modelo (as casas sabem de lesões e escalações).
+
+## Classificações
+- Para cada liga com jogos por acontecer, o gerador pede `/football/competitions/{id}/seasons/{season}/standings` (cache de 12 h, `STANDINGS_BUDGET` = 40 pedidos por execução, só com a quota mensal acima de 30%) e guarda em `data/classificacoes.json`.
+- No app, cada liga tem o botão "Classificação" (J, V, E, D, saldo de golos, pontos), com as equipas que jogam nesse dia destacadas. Taças sem tabela mostram "indisponível".

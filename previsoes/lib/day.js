@@ -97,6 +97,8 @@ async function buildDay(date, old) {
       id: f.id,
       league: f.league ? f.league.name : '',
       leagueCc: (f.league && f.league.cc) || '',
+      ...(f.league && f.league.id ? { leagueId: f.league.id } : {}),
+      ...(f.season_id ? { seasonId: f.season_id } : {}),
       startingAt: new Date(kick).toISOString(),
       state: f.state ? f.state.short_name : '',
       finished,
@@ -104,8 +106,8 @@ async function buildDay(date, old) {
       ht,
       ...(extra ? { extra } : {}),
       ...(odds ? { odds } : {}),
-      home: { name: home.name, logo: home.image_path || '', form: formStr(fh) },
-      away: { name: away.name, logo: away.image_path || '', form: formStr(fa) },
+      home: { name: home.name, logo: home.image_path || '', form: formStr(fh), id: home.id },
+      away: { name: away.name, logo: away.image_path || '', form: formStr(fa), id: away.id },
       prediction,
     });
   }

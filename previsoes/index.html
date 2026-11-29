@@ -78,6 +78,16 @@
   .safe .tot b{color:var(--tx)}
   .bk{font-size:11px;color:var(--tx)}
   .bk.val{color:var(--ok);font-weight:700}
+  details.cl{margin:0 0 10px}
+  details.cl > summary{display:inline-block;color:var(--acc);font-size:13px;border:1px solid var(--line);border-radius:999px;padding:5px 12px;cursor:pointer}
+  .cltb{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px;table-layout:auto}
+  .cltb th{color:var(--mut);font-weight:400;text-align:right;padding:4px 3px}
+  .cltb td{padding:5px 3px;text-align:right;border-top:1px solid var(--line);white-space:nowrap}
+  .cltb th.t,.cltb td.t{text-align:left;white-space:normal;overflow-wrap:anywhere}
+  .cltb td.p{color:var(--mut);width:22px}
+  .cltb tr.pl td{background:#1c2a44}
+  .cltb tr.pl td.t{font-weight:700}
+  .cltb tr.gh td{color:var(--acc);font-weight:700;text-align:left;border-top:0;padding-top:12px}
   .found{color:var(--mut);font-size:12px;margin:4px 0 8px}
   details.bb{margin-top:8px}
   .bbh{font-size:12px;color:var(--mut);margin:10px 0 6px}
@@ -601,6 +611,44 @@
   }
 
   var cache = null;
+
+  // ---------- classificação da liga ----------
+  var STAND = null; // data/classificacoes.json (carrega só quando alguém abre uma classificação)
+  function loadStand() {
+    if (STAND) return Promise.resolve(STAND);
+    if (DEMO) { STAND = {}; return Promise.resolve(STAND); }
+    return fetch(DATA_BASE + 'classificacoes.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })
+      .then(function (j) { STAND = j || {}; return STAND; });
+  }
+  function standTable(entry, playing) {
+    var rows = entry.rows, last = null, h = '<table class="cltb"><tr><th>#</th><th class="t">Equipa</th><th>J</th><th>V</th><th>E</th><th>D</th><th>SG</th><th>Pts</th></tr>';
+    rows.forEach(function (r) {
+      if (r.g && r.g !== last) { h += '<tr class="gh"><td colspan="8">Grupo ' + esc(r.g) + '</td></tr>'; last = r.g; }
+      var sg = r.gf - r.ga;
+      h += '<tr' + (playing[plain(r.n)] ? ' class="pl"' : '') + '><td class="p">' + r.p + '</td><td class="t">' + esc(r.n) + '</td><td>' + r.mp + '</td><td>' + r.w + '</td><td>' + r.d + '</td><td>' + r.l +
+        '</td><td>' + (sg > 0 ? '+' : '') + sg + '</td><td><b>' + r.pts + '</b></td></tr>';
+    });
+    return h + '</table>';
+  }
+  function stBox(ms) {
+    var lid = ms[0] && ms[0].leagueId;
+    if (!lid) return '';
+    var pl = ms.filter(function (m) { return !m.finished; }).map(function (m) { return plain(m.home.name) + '|' + plain(m.away.name); }).join('|');
+    return '<details class="cl" data-lid="' + esc(lid) + '" data-pl="' + esc(pl) + '"><summary>Classificação</summary><div class="clb"></div></details>';
+  }
+  document.addEventListener('toggle', function (ev) {
+    var d = ev.target;
+    if (!d || !d.classList || !d.classList.contains('cl') || !d.open) return;
+    var box = d.querySelector('.clb'); if (!box || box.dataset.done) return;
+    box.textContent = 'A carregar…';
+    loadStand().then(function (S) {
+      var e = S[d.getAttribute('data-lid')];
+      if (!e || !e.rows || !e.rows.length) { box.innerHTML = '<p class="note">Classificação indisponível para esta competição (por exemplo, taças sem tabela, ou ainda não carregada).</p>'; return; }
+      var playing = {}; (d.getAttribute('data-pl') || '').split('|').forEach(function (n) { if (n) playing[n] = 1; });
+      box.dataset.done = '1';
+      box.innerHTML = standTable(e, playing) + '<p class="note">J = jogos, V = vitórias, E = empates, D = derrotas, SG = saldo de golos. A azul, as equipas que jogam neste dia.</p>';
+    });
+  }, true);
   var plain = function (t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); };
 
   function render() {
@@ -647,7 +695,7 @@
         return '<a href="#lg' + i + '">' + (flag(ccOf[n]) ? flag(ccOf[n]) + ' ' : '') + esc(n) + ' <i>' + byLeague[n].length + '</i></a>'; }).join('') + '</div>' : '';
       $('#view').innerHTML = html + nav + names.map(function (n, i) {
         var ms = byLeague[n].sort(order);
-        return '<details class="lg" id="lg' + i + '" open><summary class="lgh"><span>' + (flag(ccOf[n]) ? flag(ccOf[n]) + ' ' : '') + esc(n) + '</span><i>' + ms.length + (ms.length === 1 ? ' jogo' : ' jogos') + '</i></summary>' + ms.map(card).join('') + '</details>';
+        return '<details class="lg" id="lg' + i + '" open><summary class="lgh"><span>' + (flag(ccOf[n]) ? flag(ccOf[n]) + ' ' : '') + esc(n) + '</span><i>' + ms.length + (ms.length === 1 ? ' jogo' : ' jogos') + '</i></summary>' + (past ? '' : stBox(ms)) + ms.map(card).join('') + '</details>';
       }).join('');
     }
   }

@@ -87,7 +87,7 @@ function toFixture(m, names, ht) {
     season_id: m.season_id || null,
     starting_at: String(m.utc_date || '').replace('T', ' ').replace(/\.\d+Z$|Z$/, ''),
     state: { short_name: finished ? 'FT' : String(m.status || '').toUpperCase() },
-    league: { name: (names && names.get(m.competition_id)) || m.competition_name || '', cc: ccs.get(m.competition_id) || '' },
+    league: { name: (names && names.get(m.competition_id)) || m.competition_name || '', cc: ccs.get(m.competition_id) || '', id: m.competition_id || null },
     participants: [team(m.home_team, 'home'), team(m.away_team, 'away')],
     scores,
   };
@@ -185,6 +185,34 @@ async function teamXg(teamId, seasonId) {
     if (e.status === 429) throw e; // quota/limite: deixa falhar o dia, não escondas
     xgCache.set(k, { t: Date.now() - XG_TTL + 3600 * 1000, none: true }); xgDirty = true; // sem xG: tenta de novo daqui a 1 hora
     return null;
+  }
+}
+
+// Classificação de cada liga (um pedido por liga, em cache de 12 h, também entre execuções: data/classificacoes.json)
+const ST_TTL = 12 * 3600 * 1000;
+const stCache = new Map(); // competition_id → { t, sid, name, rows }
+let stDirty = false, stBudget = Number(process.env.STANDINGS_BUDGET) || 40;
+const loadStandingsCache = (obj) => { for (const [k, v] of Object.entries(obj || {})) stCache.set(k, v); };
+const dumpStandingsCache = () => {
+  if (!stDirty) return null;
+  const keep = Date.now() - 3 * 86400000, out = {};
+  for (const [k, v] of stCache) if (v.t > keep && v.rows && v.rows.length) out[k] = v;
+  return out;
+};
+const stRow = (r) => ({ p: r.position, id: r.team && r.team.id, n: (r.team && r.team.name) || '', mp: r.matches_played, w: r.wins, d: r.draws, l: r.losses, gf: r.goals_for, ga: r.goals_against, pts: r.points, ...(r.group_label ? { g: r.group_label } : {}) });
+async function standings(cid, sid, name) {
+  if (!cid || !sid) return;
+  const c = stCache.get(cid);
+  if (c && c.sid === sid && Date.now() - c.t < ST_TTL) return;
+  if (stBudget <= 0) return;
+  stBudget--;
+  try {
+    const j = await get('/football/competitions/' + cid + '/seasons/' + sid + '/standings');
+    const rows = ((j && j.data) || []).filter((r) => r && r.team).map(stRow);
+    stCache.set(cid, { t: Date.now(), sid, name: name || '', rows }); stDirty = true;
+  } catch (e) {
+    if (e.status === 429) throw e;
+    stCache.set(cid, { t: Date.now() - ST_TTL + 3600 * 1000, sid, name: name || '', rows: [] }); stDirty = true; // tenta de novo daqui a 1 hora
   }
 }
 
@@ -290,4 +318,4 @@ async function matchStats(id) {
 const quotaInfo = () => quota;
 const requestsUsed = () => reqCount;
 
-module.exports = { name: 'statsapi', listFixtures, history, pool, toFixture, teamXg, loadXgCache, dumpXgCache, matchStats, matchOdds, parseOdds, loadOddsCache, dumpOddsCache, loadStatsCache, dumpStatsCache, statsBudgetLeft, quotaInfo, requestsUsed };
+module.exports = { name: 'statsapi', listFixtures, history, pool, toFixture, teamXg, loadXgCache, dumpXgCache, matchStats, matchOdds, parseOdds, loadOddsCache, dumpOddsCache, standings, loadStandingsCache, dumpStandingsCache, loadStatsCache, dumpStatsCache, statsBudgetLeft, quotaInfo, requestsUsed };

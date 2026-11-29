@@ -39,5 +39,13 @@ console.log('ok - odds convertidas para os nossos mercados');
   assert.strictEqual(await S.matchOdds(99), null); assert.strictEqual(calls, 2, 'sem odds também fica em cache');
   const dump = S.dumpOddsCache(); assert.ok(dump['1'] && dump['99'].none);
   console.log('ok - odds em cache e jogos sem odds');
-  console.log('2 testes passaram');
+  global.fetch = async (url) => ({ ok: true, status: 200, headers: { get: () => null }, text: async () => '', json: async () => ({ data: [
+    { team: { id: 't1', name: 'Alfa' }, position: 1, matches_played: 10, wins: 7, draws: 2, losses: 1, goals_for: 20, goals_against: 8, goal_difference: 12, points: 23, group_label: null },
+    { team: { id: 't2', name: 'Beta' }, position: 2, matches_played: 10, wins: 6, draws: 2, losses: 2, goals_for: 18, goals_against: 9, goal_difference: 9, points: 20, group_label: 'A' }] }) });
+  await S.standings('comp_1', 'sn_1', 'Liga X');
+  const cd = S.dumpStandingsCache();
+  assert.strictEqual(cd.comp_1.rows.length, 2); assert.deepStrictEqual(cd.comp_1.rows[0], { p: 1, id: 't1', n: 'Alfa', mp: 10, w: 7, d: 2, l: 1, gf: 20, ga: 8, pts: 23 });
+  assert.strictEqual(cd.comp_1.rows[1].g, 'A');
+  console.log('ok - classificação convertida e em cache');
+  console.log('3 testes passaram');
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -52,7 +52,9 @@ async function main() {
   const prov = process.env.STATSAPI_KEY ? require('../lib/providers/statsapi') : null;
   const stFile = path.join(DATA, 'stats-jogos.json');
   const odFile = path.join(DATA, 'odds-jogos.json');
-  if (prov) { prov.loadXgCache(readJson(xgFile)); prov.loadStatsCache(readJson(stFile)); if (prov.loadOddsCache) prov.loadOddsCache(readJson(odFile)); }
+  const clFile = path.join(DATA, 'classificacoes.json');
+  if (prov) { prov.loadXgCache(readJson(xgFile)); prov.loadStatsCache(readJson(stFile)); if (prov.loadOddsCache) prov.loadOddsCache(readJson(odFile)); if (prov.loadStandingsCache) prov.loadStandingsCache(readJson(clFile)); }
+  const leaguesSeen = new Map(); // ligas com jogos por acontecer (hoje e seguintes): classificação
   // parâmetros aprendidos (se já houver e tiverem passado a validação)
   const modelFile = path.join(DATA, 'modelo.json');
   const prevModel = readJson(modelFile);
@@ -95,6 +97,7 @@ async function main() {
     try {
       const fresh = await buildDay(date, old);
       fresh.matches = merge(fresh, old);
+      if (i <= 0) for (const m of fresh.matches) if (!m.finished && m.leagueId && m.seasonId) leaguesSeen.set(m.leagueId, { sid: m.seasonId, name: m.league });
       if (old && JSON.stringify(old.matches) === JSON.stringify(fresh.matches)) {
         console.log(date, 'sem alterações');
       } else {
@@ -110,6 +113,14 @@ async function main() {
   if (prov) {
     const sdump = prov.dumpStatsCache();
     if (sdump && JSON.stringify(sdump) !== JSON.stringify(readJson(stFile))) fs.writeFileSync(stFile, JSON.stringify(sdump) + '\n');
+    if (prov.standings) {
+      const q0 = prov.quotaInfo();
+      if (!(q0 && q0.limit && q0.remaining < 0.3 * q0.limit)) {
+        try { for (const [cid, v] of leaguesSeen) await prov.standings(cid, v.sid, v.name); } catch (e) { console.warn('classificações:', e.message); }
+      }
+      const cdump = prov.dumpStandingsCache();
+      if (cdump && JSON.stringify(cdump) !== JSON.stringify(readJson(clFile))) fs.writeFileSync(clFile, JSON.stringify(cdump) + '\n');
+    }
     const odump = prov.dumpOddsCache && prov.dumpOddsCache();
     if (odump && JSON.stringify(odump) !== JSON.stringify(readJson(odFile))) fs.writeFileSync(odFile, JSON.stringify(odump) + '\n');
     const q = prov.quotaInfo();
