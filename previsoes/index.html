@@ -116,7 +116,18 @@
   .crest{width:34px;height:34px;border-radius:50%;background:var(--card2);display:grid;place-items:center;font-size:12px;color:var(--acc);overflow:hidden;border:1px solid var(--line)}
   .crest img{width:100%;height:100%;object-fit:contain}
   .mid{font-weight:800;font-size:18px;color:var(--mut);min-width:44px;text-align:center}
-  .tip{display:flex;align-items:center;gap:8px;background:#161a22;border-radius:10px;padding:8px 10px}
+  .tip{display:flex;align-items:center;gap:8px;background:#161a22;border-radius:10px;padding:8px 10px 8px 14px;box-shadow:inset 4px 0 0 var(--line)}
+  .tip.c-alta{box-shadow:inset 4px 0 0 var(--ok)}.tip.c-media{box-shadow:inset 4px 0 0 var(--warn)}.tip.c-baixa{box-shadow:inset 4px 0 0 var(--bad)}
+  .tip .pill{flex:1;min-width:0}
+  .cb{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--card2);color:var(--mut)}
+  .cb.c-alta{background:var(--okbg);color:var(--ok)}.cb.c-media{background:#3a2f12;color:var(--warn)}.cb.c-baixa{background:#3a1a1a;color:var(--bad)}
+  .x12{display:flex;height:8px;border-radius:6px;overflow:hidden;margin:12px 0 5px;background:var(--card2)}
+  .x12 i{display:block;height:100%}
+  .x12 .h{background:var(--acc)}.x12 .d{background:#5c6477}.x12 .a{background:#e0a458}
+  .x12l{display:flex;justify-content:space-between;gap:6px;font-size:11px;color:var(--mut)}
+  .x12l b{color:var(--tx)}
+  details.dt{margin-top:10px}
+  .dtx{margin:8px 0 4px;display:grid;gap:4px}
   .tip .lbl{color:var(--mut);font-size:12px}
   .pill{background:var(--card2);border-radius:8px;padding:6px 10px;font-weight:700;font-size:13px}
   .pct{margin-left:auto;font-weight:700}
@@ -389,6 +400,19 @@
     var mid = bbMid(t); bbState(mid).grp = t.value; bbRender(mid);
   });
 
+  // confiança → classe de cor
+  function cClass(c) { c = plain(c); return c.indexOf('alta') === 0 ? 'c-alta' : c.indexOf('baix') === 0 ? 'c-baixa' : 'c-media'; }
+  // barra 1X2: casa / empate / fora
+  function x12Bar(p, m) {
+    var g = p.groups.filter(function (x) { return x.key === '1x2'; })[0];
+    if (!g) return '';
+    var v = {}; (g.options || []).forEach(function (o) { v[o.id] = o.prob; });
+    var h = v['1x2:1'], d = v['1x2:X'], a = v['1x2:2'];
+    if (h == null || d == null || a == null) return '';
+    var mx = Math.max(h, d, a), lb = function (t, x) { return (x === mx ? '<b>' : '<span>') + t + ' ' + pct(x) + (x === mx ? '</b>' : '</span>'); };
+    return '<div class="x12" role="img" aria-label="Probabilidades 1X2"><i class="h" style="width:' + (h * 100).toFixed(1) + '%"></i><i class="d" style="width:' + (d * 100).toFixed(1) + '%"></i><i class="a" style="width:' + (a * 100).toFixed(1) + '%"></i></div>' +
+      '<div class="x12l">' + lb('Casa', h) + lb('Empate', d) + lb('Fora', a) + '</div>';
+  }
   function card(m) {
     var p = norm(m.prediction);
     var mid = m.finished && m.score ? m.score.home + ' - ' + m.score.away : 'vs';
@@ -400,30 +424,33 @@
       if (safeOn && !m.finished) { var sp = safePick(p); if (sp) b = sp; }
       var cs = null;
       p.groups.forEach(function (g) { if (g.key === 'cs' && g.options[0]) cs = g.options[0]; });
-      tipHtml = '<div class="tip"><span class="lbl">TIP:</span><span class="pill">' + esc(b.short || b.label) + ': ' + esc(b.pickLabel) +
+      tipHtml = '<div class="tip ' + cClass(b.confidence) + '"><span class="pill">' + esc(b.short || b.label) + ': ' + esc(b.pickLabel) +
         '</span><span class="pct">' + pct(b.prob) + '</span><span class="odd" title="Odd justa segundo o modelo">' + oddOf(b.prob) + '</span>' +
         (function () { var k = bkOdd(m.odds, b.id, b.prob); return k ? '<span class="odd bk' + (k.val ? ' val' : '') + '" title="Odd da casa de apostas' + (m.odds.bk ? ' (' + esc(m.odds.bk) + ')' : '') + '">casa ' + k.v.toFixed(2) + '</span>' : ''; })() + '</div>';
       if (m.finished) {
         // jogo terminado: só o resultado e se a dica acertou (as probabilidades são para os jogos por acontecer)
         tipHtml += '<div class="conf">' + (m.preGame ? '<span>registada antes do jogo</span>' : '<span>calculada depois do jogo</span>') + resMark(b.hit) + '</div>';
       } else {
-        if (m.absent) tipHtml += '<div class="note" style="margin:4px 0">' + (m.absent.src === 'xi' ? 'Fora do onze confirmado (entre os mais valiosos)' : 'Ausentes (lesão ou suspensão)') + (m.absent.h.length ? ' · ' + esc(m.home.name) + ': ' + esc(m.absent.h.join(', ')) : '') + (m.absent.a.length ? ' · ' + esc(m.away.name) + ': ' + esc(m.absent.a.join(', ')) : '') + '</div>';
-        if (m.referee) tipHtml += '<div class="note" style="margin:4px 0">Árbitro: ' + esc(m.referee.n) + (m.referee.a ? ' · ' + String(m.referee.a).replace('.', ',') + ' cartões por jogo (' + m.referee.g + ' jogos)' : '') + '</div>';
-        tipHtml += '<div class="conf"><span>Confiança ' + esc(b.confidence) + '</span><span>Golos esperados ' + p.xg[0] + ' – ' + p.xg[1] + '</span>' +
+        var dx = '';
+        if (m.absent) dx += '<div class="note" style="margin:0">' + (m.absent.src === 'xi' ? 'Fora do onze confirmado (entre os mais valiosos)' : 'Ausentes (lesão ou suspensão)') + (m.absent.h.length ? ' · ' + esc(m.home.name) + ': ' + esc(m.absent.h.join(', ')) : '') + (m.absent.a.length ? ' · ' + esc(m.away.name) + ': ' + esc(m.absent.a.join(', ')) : '') + '</div>';
+        if (m.referee) dx += '<div class="note" style="margin:0">Árbitro: ' + esc(m.referee.n) + (m.referee.a ? ' · ' + String(m.referee.a).replace('.', ',') + ' cartões por jogo (' + m.referee.g + ' jogos)' : '') + '</div>';
+        dx += '<div class="conf"><span>Golos esperados ' + p.xg[0] + ' – ' + p.xg[1] + '</span>' +
           (cs ? '<span>Resultado mais provável ' + esc(cs.label) + ' (' + pct(cs.prob) + ')</span>' : '') + '</div>';
         if (p.st) { // estatísticas dos jogos usadas no cálculo (xG por jogo na época: marca / sofre)
           var f1 = function (x) { return String(x).replace('.', ','); };
-          tipHtml += '<div class="conf"><span>xG por jogo · ' + esc(m.home.name) + ' ' + f1(p.st.h[0]) + ' marca, ' + f1(p.st.h[1]) + ' sofre</span><span>' +
+          dx += '<div class="conf"><span>xG por jogo · ' + esc(m.home.name) + ' ' + f1(p.st.h[0]) + ' marca, ' + f1(p.st.h[1]) + ' sofre</span><span>' +
             esc(m.away.name) + ' ' + f1(p.st.a[0]) + ' marca, ' + f1(p.st.a[1]) + ' sofre</span></div>';
         }
+        tipHtml += x12Bar(p, m);
         var g = groupsHtml(p, m.odds);
-        rows = '<details><summary class="btn">Ver todas as probabilidades (' + g.n + ')</summary>' +
+        rows = '<details class="dt"><summary class="btn">Detalhes e todas as probabilidades (' + g.n + ')</summary><div class="dtx">' + dx + '</div>' +
           '<p class="note">Probabilidade · odd justa (1 ÷ probabilidade). A opção mais provável de cada mercado está a negrito.' + (m.odds ? ' Por baixo da odd justa está a odd da casa' + (m.odds.bk ? ' (' + esc(m.odds.bk) + ')' : '') + '; a verde, o modelo vê mais de 5% de valor. Se a diferença for grande, desconfia do modelo: as casas sabem de lesões e escalações.' : '') + '</p>' + g.html +
           '<div class="chips">Forma ' + esc(m.home.name) + ': ' + chips(m.home.form) + '</div>' +
           '<div class="chips">Forma ' + esc(m.away.name) + ': ' + chips(m.away.form) + '</div></details>' + bbShell(m, p);
       }
     }
-    return '<div class="card"><div class="top"><span>' + esc(hhmm(m.startingAt)) + '</span><span>' + (m.finished ? 'terminado' : '') + '</span></div>' +
+    var badge = m.finished ? 'terminado' : (p ? '<span class="cb ' + cClass(safeOn ? (safePick(p) || p.best).confidence : p.best.confidence) + '">Confiança ' + esc(safeOn ? (safePick(p) || p.best).confidence : p.best.confidence) + '</span>' : '');
+    return '<div class="card"><div class="top"><span>' + esc(hhmm(m.startingAt)) + '</span><span>' + badge + '</span></div>' +
       '<div class="teams"><div class="team">' + crest(m.home) + '<span class="cp" data-copy="' + esc(m.home.name) + '">' + esc(m.home.name) + '</span></div>' +
       '<div class="mid cp" data-copy="' + esc(m.home.name + ' vs ' + m.away.name) + '">' + esc(mid) + '</div>' +
       '<div class="team">' + crest(m.away) + '<span class="cp" data-copy="' + esc(m.away.name) + '">' + esc(m.away.name) + '</span></div></div>' + tipHtml + rows + '</div>';
