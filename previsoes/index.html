@@ -60,6 +60,23 @@
   .fbtn[aria-expanded="true"]{border-color:var(--acc)}
   .fn{background:var(--acc);color:#0b0d12;border-radius:999px;font-size:11px;min-width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center}
   .fn[hidden]{display:none}
+  .hq{width:34px;padding:0;text-align:center;margin-left:6px}
+  [data-help]{cursor:help}
+  .welcome{background:var(--card);border:1px solid var(--acc);border-radius:12px;padding:12px 14px;margin:0 0 12px;font-size:13px;line-height:1.45}
+  .welcome[hidden]{display:none}
+  .welcome b{color:var(--acc)} .welcome ul{margin:6px 0 10px;padding-left:18px}
+  .welcome .wa{display:flex;gap:8px}
+  .welcome .wa button{flex:1;font:700 13px inherit;padding:9px;border-radius:10px;border:1px solid var(--acc);background:transparent;color:var(--acc);cursor:pointer}
+  .welcome .wa button.pri{background:var(--acc);color:#0b0d12}
+  .hov{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
+  .hov[hidden]{display:none}
+  .hsheet{background:var(--bg);border:1px solid var(--line);border-radius:16px 16px 0 0;width:100%;max-width:640px;max-height:82vh;overflow:auto;padding:14px 14px calc(18px + env(safe-area-inset-bottom))}
+  .hsheet h2{margin:0 0 8px;font-size:17px;display:flex;justify-content:space-between;align-items:center}
+  .hsheet h2 button{background:none;border:0;color:var(--mut);font-size:22px;cursor:pointer}
+  .hsheet details{border-top:1px solid var(--line);padding:9px 0}
+  .hsheet summary{font-weight:700;cursor:pointer}
+  .hsheet details[open] summary{color:var(--acc)}
+  .hsheet p{margin:6px 0 0;color:var(--mut);font-size:13px;line-height:1.5}
   .fsum{margin-top:6px;font-size:12px;color:var(--acc)}
   .fpanel{margin-top:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px 12px 12px}
   .fl{margin:10px 0 0;font-size:12px;color:var(--mut)}
@@ -183,7 +200,7 @@
 </head>
 <body>
 <div class="wrap">
-  <header><h1>Previsões</h1><button class="perf" id="perf" type="button">Desempenho</button><small id="today"></small></header>
+  <header><h1>Previsões</h1><button class="perf" id="perf" type="button">Desempenho</button><button class="perf hq" id="help" type="button" aria-label="Ajuda: o que significam os termos">?</button><small id="today"></small></header>
   <nav class="days" id="days" aria-label="Dias"></nav>
   <div class="srch" id="search">
     <div class="srow"><input id="q" type="search" placeholder="Pesquisar equipa ou liga…" autocomplete="off" aria-label="Pesquisar jogos">
@@ -195,13 +212,15 @@
       <div class="fl">Dicas</div>
       <button type="button" class="safebtn" id="safeBtn">Modo seguro</button><div id="safe" class="note" hidden>Cada jogo mostra a opção mais fácil de acontecer (a chance já é corrigida pelo histórico). É mais segura, mas paga menos.</div>
     </div></div>
+  <div id="welcome" class="welcome" hidden></div>
   <div id="banner"></div>
   <div id="view"><div class="empty">A carregar…</div></div>
   <footer>
     Previsões estatísticas automáticas (modelo de Poisson sobre os golos recentes de cada equipa). Não são garantias nem
     aconselhamento financeiro. A "odd justa" é a odd que o modelo considera equilibrada: só tem valor se a casa de apostas
-    pagar mais do que isso, e o modelo pode estar errado. O modelo não sabe de lesões, suspensões nem motivação, e os mercados
-    de intervalo e HT/FT usam uma divisão fixa de golos por parte, por isso são os menos fiáveis. Aposta apenas o que podes perder.
+    pagar mais do que isso, e o modelo pode estar errado. Lesões, suspensões e onze inicial só entram quando a API os fornece, e
+    a motivação nunca entra. Os mercados de intervalo e HT/FT usam uma divisão fixa de golos por parte, por isso são os menos
+    fiáveis. Toca no <b>?</b> no topo para ver o que significa cada termo. Aposta apenas o que podes perder.
   </footer>
 </div>
 
@@ -441,6 +460,40 @@
     var mid = bbMid(t); bbState(mid).grp = t.value; bbRender(mid);
   });
 
+  // ---------- ajuda: significado dos termos + boas-vindas ----------
+  var GL = [
+    ['chance', 'Chance (%)', 'A probabilidade que o modelo calcula de isso acontecer. 70% quer dizer que, em 10 jogos parecidos, deve acontecer em cerca de 7. Não é garantia.'],
+    ['odd', 'Odd justa', 'É 1 ÷ chance. Se a chance é 50%, a odd justa é 2,00. Serve de referência: uma aposta só compensa se a casa pagar MAIS do que a odd justa.'],
+    ['casa', 'Odd da casa e "valor"', 'A odd que a casa de apostas paga (quando está disponível). Aparece a verde, com "valor", quando paga bastante mais do que a odd justa. Valor não quer dizer que vai acertar: quer dizer que o preço é bom para o risco.'],
+    ['conf', 'Confiança', 'Alta, média ou baixa: mostra quão forte é a dica. Alta = chance elevada e dados suficientes. Baixa = jogo imprevisível ou com poucos dados.'],
+    ['seguro', 'Modo seguro', 'Troca a dica de cada jogo pela opção mais fácil de acontecer (por exemplo, "mais de 1,5 golos" em vez de "vitória da casa"). Acerta mais vezes, mas a odd é mais baixa.'],
+    ['boletim', 'Boletim e Construtor de aposta', 'O Construtor junta várias escolhas do MESMO jogo e calcula a chance de acontecerem todas. O Boletim junta uma escolha de vários jogos: a chance final é a de todas acertarem, por isso cai depressa quanto mais jogos juntas.'],
+    ['mercados', 'Mercados comuns', '1X2: vitória da casa (1), empate (X) ou vitória de fora (2). Dupla hipótese: dois destes resultados ao mesmo tempo (1X, X2, 12). Ambas marcam: as duas equipas marcam pelo menos um golo. Mais/Menos de 2,5: total de golos do jogo acima ou abaixo de 2,5.'],
+    ['verde', 'Certo e errado (✓ / ✗)', 'Nos jogos terminados mostramos se a dica acertou. "Registada antes do jogo" quer dizer que a previsão foi guardada antes do apito inicial; as outras foram calculadas depois, só para treino.']
+  ];
+  function helpOpen(key) {
+    var o = document.getElementById('hov');
+    if (!o) { o = document.createElement('div'); o.id = 'hov'; o.className = 'hov'; o.addEventListener('click', function (e) { if (e.target === o || e.target.closest('[data-hclose]')) o.hidden = true; }); document.body.appendChild(o); }
+    o.innerHTML = '<div class="hsheet" role="dialog" aria-label="Ajuda"><h2>O que significa cada coisa<button type="button" data-hclose aria-label="Fechar">×</button></h2>' +
+      GL.map(function (g) { return '<details id="h-' + g[0] + '"' + (g[0] === key ? ' open' : '') + '><summary>' + esc(g[1]) + '</summary><p>' + esc(g[2]) + '</p></details>'; }).join('') +
+      '<p>Tudo isto é estatística, não promessa. Aposta só o que podes perder.</p></div>';
+    o.hidden = false;
+    var t = key && document.getElementById('h-' + key); if (t) t.scrollIntoView({ block: 'nearest' });
+  }
+  document.addEventListener('keydown', function (e) { var o = document.getElementById('hov'); if (e.key === 'Escape' && o) o.hidden = true; });
+  function welcome() {
+    var w = document.getElementById('welcome'), seen = false;
+    try { seen = localStorage.getItem('prev_wel') === '1'; } catch (e) {}
+    if (seen) return;
+    w.hidden = false;
+    w.innerHTML = '<b>Bem-vindo!</b> Cada jogo mostra a dica do modelo, a chance e a odd justa.<ul><li>O número grande é a <b>chance</b> de acontecer.</li><li><b>Modo seguro</b> (em Filtros) mostra as opções mais fáceis.</li><li>Toca em qualquer termo com <b>?</b> ou na odd para ver o que significa.</li></ul><div class="wa"><button type="button" class="pri" data-w="ok">Entendi</button><button type="button" data-w="help">Ver explicações</button></div>';
+    w.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-w]'); if (!b) return;
+      w.hidden = true; try { localStorage.setItem('prev_wel', '1'); } catch (x) {}
+      if (b.dataset.w === 'help') helpOpen('chance');
+    });
+  }
+
   // ---------- boletim: junta uma escolha de cada jogo (jogos diferentes são independentes) ----------
   var SL = [], slOpen = false;
   try { var sv = JSON.parse(localStorage.getItem('prev_slip') || '[]'); if (Array.isArray(sv)) SL = sv.filter(function (x) { return x && x.mid != null && x.prob > 0 && new Date(x.start).getTime() > Date.now(); }); } catch (e) {}
@@ -550,8 +603,8 @@
       var cs = null;
       p.groups.forEach(function (g) { if (g.key === 'cs' && g.options[0]) cs = g.options[0]; });
       tipHtml = '<div class="tip ' + cClass(b.confidence) + '"><span class="pill">' + esc(b.short || b.label) + ': ' + esc(b.pickLabel) +
-        '</span><span class="pct">' + pct(b.prob) + '</span><span class="odd" title="Odd justa segundo o modelo">' + oddOf(b.prob) + '</span>' +
-        (function () { var k = bkOdd(m.odds, b.id, b.prob); return k ? '<span class="odd bk' + (k.val ? ' val' : '') + '" title="Odd da casa de apostas' + (m.odds.bk ? ' (' + esc(m.odds.bk) + ')' : '') + '">casa ' + k.v.toFixed(2) + '</span>' : ''; })() + '</div>';
+        '</span><span class="pct" data-help="chance">' + pct(b.prob) + '</span><span class="odd" data-help="odd" title="Odd justa segundo o modelo (toca para saber mais)">' + oddOf(b.prob) + '</span>' +
+        (function () { var k = bkOdd(m.odds, b.id, b.prob); return k ? '<span class="odd bk' + (k.val ? ' val' : '') + '" data-help="casa" title="Odd da casa de apostas' + (m.odds.bk ? ' (' + esc(m.odds.bk) + ')' : '') + '">casa ' + k.v.toFixed(2) + '</span>' : ''; })() + '</div>';
       if (m.finished) {
         // jogo terminado: só o resultado e se a dica acertou (as probabilidades são para os jogos por acontecer)
         tipHtml += '<div class="conf">' + (m.preGame ? '<span>registada antes do jogo</span>' : '<span>calculada depois do jogo</span>') + resMark(b.hit) + '</div>';
@@ -574,7 +627,7 @@
           '<div class="chips">Forma ' + esc(m.away.name) + ': ' + chips(m.away.form) + '</div></details>' + bbShell(m, p);
       }
     }
-    var badge = m.finished ? 'terminado' : (p ? '<span class="cb ' + cClass(safeOn ? (safePick(p) || p.best).confidence : p.best.confidence) + '">Confiança ' + esc(safeOn ? (safePick(p) || p.best).confidence : p.best.confidence) + '</span>' : '');
+    var badge = m.finished ? 'terminado' : (p ? '<span data-help="conf" class="cb ' + cClass(safeOn ? (safePick(p) || p.best).confidence : p.best.confidence) + '">Confiança ' + esc(safeOn ? (safePick(p) || p.best).confidence : p.best.confidence) + '</span>' : '');
     return '<div class="card"><div class="top"><span>' + esc(hhmm(m.startingAt)) + '</span>' + (!m.finished && p ? '<button type="button" class="sh" data-share="' + esc(m.id) + '">Partilhar</button><button type="button" class="sh' + (slipHas(m.id) ? ' on' : '') + '" data-slip="' + esc(m.id) + '">' + (slipHas(m.id) ? 'No boletim ✓' : '+ Boletim') + '</button>' : '') + '<span>' + badge + '</span></div>' +
       '<div class="teams"><div class="team">' + crest(m.home) + '<span class="cp" data-copy="' + esc(m.home.name) + '">' + esc(m.home.name) + '</span>' + star(FAV.t[m.home.name], 'data-favt', m.home.name) + '</div>' +
       '<div class="mid cp" data-copy="' + esc(m.home.name + ' vs ' + m.away.name) + '">' + esc(mid) + '</div>' +
@@ -904,6 +957,11 @@
     var t = el.getAttribute('data-copy');
     copyText(t).then(function (ok) { toast(ok ? 'Copiado: ' + t : 'Não foi possível copiar'); });
   });
+  $('#help').addEventListener('click', function () { helpOpen(''); });
+  document.addEventListener('click', function (e) {
+    var h = e.target.closest && e.target.closest('[data-help]'); if (h && !h.closest('#hov')) helpOpen(h.getAttribute('data-help'));
+  });
+  welcome();
   $('#fbtn').addEventListener('click', function () {
     var o = $('#fpanel').hidden; $('#fpanel').hidden = !o; $('#fbtn').setAttribute('aria-expanded', o ? 'true' : 'false'); markFilters();
   });

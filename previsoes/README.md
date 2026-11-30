@@ -145,3 +145,6 @@ A barra dos dias fica fixa ao rolar. A pesquisa ocupa uma só linha com o botão
 
 ## Boletim
 Em cada jogo, **+ Boletim** junta a dica principal (ou a do Modo seguro) ao boletim; no Construtor de aposta, **Adicionar ao boletim** junta a combinação montada. Fica uma escolha por jogo. A barra fixa em baixo mostra a chance de acertar tudo (produto das chances, porque jogos diferentes são independentes) e a odd justa, e permite remover, copiar, partilhar (WhatsApp) e limpar. Guarda-se no telemóvel (`prev_slip`) e os jogos já começados são descartados.
+
+## Ajuda e boas-vindas
+O botão **?** no topo abre uma folha com o significado de cada termo (chance, odd justa, odd da casa e valor, confiança, Modo seguro, boletim, mercados, ✓/✗). Tocar na chance, na odd ou na etiqueta de confiança de um jogo abre a mesma folha já no termo certo. Na primeira visita aparece uma mensagem curta de boas-vindas (guardada em `prev_wel`).
