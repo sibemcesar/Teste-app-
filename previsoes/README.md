@@ -148,3 +148,6 @@ Em cada jogo, **+ Boletim** junta a dica principal (ou a do Modo seguro) ao bole
 
 ## Ajuda e boas-vindas
 O botão **?** no topo abre uma folha com o significado de cada termo (chance, odd justa, odd da casa e valor, confiança, Modo seguro, boletim, mercados, ✓/✗). Tocar na chance, na odd ou na etiqueta de confiança de um jogo abre a mesma folha já no termo certo. Na primeira visita aparece uma mensagem curta de boas-vindas (guardada em `prev_wel`).
+
+## Resumo do dia
+No separador de hoje aparece "Hoje: X de Y dicas certas" (só dicas registadas antes do jogo) e quantos jogos ainda faltam; nos dias passados mantém-se o resumo anterior. Cada jogo terminado mostra ✔ acertou / ✖ falhou.

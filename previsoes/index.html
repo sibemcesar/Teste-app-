@@ -887,15 +887,19 @@
         if (!d.matches.length) { $('#view').innerHTML = html + '<div class="empty" style="padding:22px 10px">Nenhum jogo encontrado para “' + esc($('#q').value.trim()) + '” (' + all + ' jogos neste dia).</div>'; return; }
         html += '<div class="found">' + d.matches.length + (d.matches.length === 1 ? ' jogo encontrado' : ' jogos encontrados') + '</div>';
       }
-      if (past) { // resumo de acertos do dia (só dicas registadas antes do jogo)
+      if (past || (back === 0 && !d.win)) { // resumo de acertos do dia (só dicas registadas antes do jogo)
         var pre = { t: 0, ok: 0 }, rec = { t: 0, ok: 0 };
         d.matches.forEach(function (m) {
           var p = norm(m.prediction);
           if (!m.finished || !p || (p.best.hit !== true && p.best.hit !== false)) return;
           var g = m.preGame ? pre : rec; g.t++; if (p.best.hit) g.ok++;
         });
-        if (pre.t) html += '<div class="sum">Dicas registadas antes do jogo: <b>' + pre.ok + '/' + pre.t + '</b> certas (' + Math.round(100 * pre.ok / pre.t) + '%)' +
+        var left = past ? 0 : d.matches.filter(function (m) { return !m.finished && norm(m.prediction); }).length;
+        if (pre.t && !past) html += '<div class="sum">Hoje: <b>' + pre.ok + ' de ' + pre.t + '</b> dicas certas (' + Math.round(100 * pre.ok / pre.t) + '%)' + (left ? ' · ainda faltam ' + left + (left === 1 ? ' jogo' : ' jogos') : '') +
           (rec.t ? '<p>Mais ' + rec.t + ' jogo(s) calculados depois de terminarem, que não entram na conta.</p>' : '') + '</div>';
+        else if (pre.t) html += '<div class="sum">Dicas registadas antes do jogo: <b>' + pre.ok + '/' + pre.t + '</b> certas (' + Math.round(100 * pre.ok / pre.t) + '%)' +
+          (rec.t ? '<p>Mais ' + rec.t + ' jogo(s) calculados depois de terminarem, que não entram na conta.</p>' : '') + '</div>';
+        else if (rec.t && !past && !left) { /* hoje só com jogos calculados depois: sem resumo */ }
         else if (rec.t) html += '<div class="sum">Calculadas depois dos jogos: <b>' + rec.ok + '/' + rec.t + '</b> (' + Math.round(100 * rec.ok / rec.t) +
           '%)<p>Mostram como o modelo teria ido; não são dicas publicadas antes do jogo.</p></div>';
       }
