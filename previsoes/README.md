@@ -139,3 +139,6 @@ Estimativa em regime normal: cerca de 40 000 pedidos por mês (limite do plano: 
 ## Favoritos e partilha
 - **Favoritos:** a estrela ao lado de cada liga e de cada equipa guarda-a no telemóvel (`localStorage`, chave `prev_fav`). Os jogos das equipas favoritas aparecem num grupo "⭐ Os meus jogos" no topo; as ligas favoritas ficam primeiro.
 - **Partilhar:** o botão "Partilhar" de cada jogo por acontecer abre a folha de partilha do telemóvel (WhatsApp incluído) com o jogo, a hora, a dica, as chances 1X2 e o aviso de que não há garantias; sem folha de partilha, abre o WhatsApp Web.
+
+## Topo da página (telemóvel)
+A barra dos dias fica fixa ao rolar. A pesquisa ocupa uma só linha com o botão **Filtros**, que abre o painel com o filtro por horas e o Modo seguro; o botão mostra quantos filtros estão ativos e, com o painel fechado, uma linha resume quais.
