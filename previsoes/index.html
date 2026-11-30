@@ -88,6 +88,10 @@
   .cltb tr.pl td{background:#1c2a44}
   .cltb tr.pl td.t{font-weight:700}
   .cltb tr.gh td{color:var(--acc);font-weight:700;text-align:left;border-top:0;padding-top:12px}
+  .st{background:none;border:0;color:var(--mut);font-size:17px;line-height:1;padding:2px 6px;cursor:pointer}
+  .st.on{color:var(--warn)}
+  .team .st{font-size:15px;padding:0 4px}
+  .sh{background:var(--card2);border:1px solid var(--line);color:var(--acc);font:inherit;font-size:12px;padding:3px 10px;border-radius:999px;cursor:pointer}
   .found{color:var(--mut);font-size:12px;margin:4px 0 8px}
   details.bb{margin-top:8px}
   .bbh{font-size:12px;color:var(--mut);margin:10px 0 6px}
@@ -400,6 +404,29 @@
     var mid = bbMid(t); bbState(mid).grp = t.value; bbRender(mid);
   });
 
+  // ---------- favoritos (ligas e equipas), guardados no telemóvel ----------
+  var FAV = { l: {}, t: {} };
+  try { var fv = JSON.parse(localStorage.getItem('prev_fav') || 'null'); if (fv && fv.l && fv.t) FAV = fv; } catch (e) {}
+  function saveFav() { try { localStorage.setItem('prev_fav', JSON.stringify(FAV)); } catch (e) {} }
+  var star = function (on, attr, name) { return '<button type="button" class="st' + (on ? ' on' : '') + '" ' + attr + '="' + esc(name) + '" aria-label="' + (on ? 'Remover dos favoritos' : 'Adicionar aos favoritos') + '">' + (on ? '★' : '☆') + '</button>'; };
+
+  // ---------- partilhar um jogo (folha de partilha do telemóvel, ou WhatsApp) ----------
+  function shareText(m) {
+    var p = norm(m.prediction); if (!p) return '';
+    var b = p.best; if (safeOn) { var sp = safePick(p); if (sp) b = sp; }
+    var g = p.groups.filter(function (x) { return x.key === '1x2'; })[0], v = {};
+    if (g) (g.options || []).forEach(function (o) { v[o.id] = o.prob; });
+    var t = '⚽ ' + m.home.name + ' vs ' + m.away.name + '\n🕒 ' + hhmm(m.startingAt) + (m.league ? ' · ' + m.league : '') +
+      '\n✅ Dica: ' + (b.short ? b.short + ': ' : '') + b.pickLabel + ' (' + pct(b.prob) + ', odd justa ' + oddOf(b.prob) + ')';
+    if (v['1x2:1'] != null) t += '\n📊 Casa ' + pct(v['1x2:1']) + ' · Empate ' + pct(v['1x2:X']) + ' · Fora ' + pct(v['1x2:2']);
+    return t + '\n\nPrevisões do modelo, sem garantias.\n' + location.origin + location.pathname;
+  }
+  function shareMatch(id) {
+    var m = cache && cache.d.matches.filter(function (x) { return String(x.id) === String(id); })[0];
+    var t = m && shareText(m); if (!t) return;
+    if (navigator.share) navigator.share({ text: t }).catch(function () {});
+    else window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener');
+  }
   // confiança → classe de cor
   function cClass(c) { c = plain(c); return c.indexOf('alta') === 0 ? 'c-alta' : c.indexOf('baix') === 0 ? 'c-baixa' : 'c-media'; }
   // barra 1X2: casa / empate / fora
@@ -450,10 +477,10 @@
       }
     }
     var badge = m.finished ? 'terminado' : (p ? '<span class="cb ' + cClass(safeOn ? (safePick(p) || p.best).confidence : p.best.confidence) + '">Confiança ' + esc(safeOn ? (safePick(p) || p.best).confidence : p.best.confidence) + '</span>' : '');
-    return '<div class="card"><div class="top"><span>' + esc(hhmm(m.startingAt)) + '</span><span>' + badge + '</span></div>' +
-      '<div class="teams"><div class="team">' + crest(m.home) + '<span class="cp" data-copy="' + esc(m.home.name) + '">' + esc(m.home.name) + '</span></div>' +
+    return '<div class="card"><div class="top"><span>' + esc(hhmm(m.startingAt)) + '</span>' + (!m.finished && p ? '<button type="button" class="sh" data-share="' + esc(m.id) + '">Partilhar</button>' : '') + '<span>' + badge + '</span></div>' +
+      '<div class="teams"><div class="team">' + crest(m.home) + '<span class="cp" data-copy="' + esc(m.home.name) + '">' + esc(m.home.name) + '</span>' + star(FAV.t[m.home.name], 'data-favt', m.home.name) + '</div>' +
       '<div class="mid cp" data-copy="' + esc(m.home.name + ' vs ' + m.away.name) + '">' + esc(mid) + '</div>' +
-      '<div class="team">' + crest(m.away) + '<span class="cp" data-copy="' + esc(m.away.name) + '">' + esc(m.away.name) + '</span></div></div>' + tipHtml + rows + '</div>';
+      '<div class="team">' + crest(m.away) + '<span class="cp" data-copy="' + esc(m.away.name) + '">' + esc(m.away.name) + '</span>' + star(FAV.t[m.away.name], 'data-favt', m.away.name) + '</div></div>' + tipHtml + rows + '</div>';
   }
 
   function setBanner(msg) { $('#banner').innerHTML = msg ? '<div class="banner">' + msg + '</div>' : ''; }
@@ -711,20 +738,24 @@
         else if (rec.t) html += '<div class="sum">Calculadas depois dos jogos: <b>' + rec.ok + '/' + rec.t + '</b> (' + Math.round(100 * rec.ok / rec.t) +
           '%)<p>Mostram como o modelo teria ido; não são dicas publicadas antes do jogo.</p></div>';
       }
-      // agrupa por liga: ligas com jogos por acontecer primeiro, depois por nome; dentro da liga, por acontecer primeiro e por hora
-      var byLeague = {};
-      var ccOf = {};
-      d.matches.forEach(function (m) { var k = m.league || 'Outras ligas'; (byLeague[k] = byLeague[k] || []).push(m); if (m.leagueCc && !ccOf[k]) ccOf[k] = m.leagueCc; });
+      // agrupa por liga: "Os meus jogos" (equipas favoritas) primeiro, depois ligas favoritas, depois as com jogos por acontecer, depois por nome
+      var favM = past ? [] : d.matches.filter(function (m) { return FAV.t[m.home.name] || FAV.t[m.away.name]; });
+      var byLeague = {}, ccOf = {};
+      d.matches.forEach(function (m) {
+        if (favM.indexOf(m) >= 0) return;
+        var k = m.league || 'Outras ligas'; (byLeague[k] = byLeague[k] || []).push(m); if (m.leagueCc && !ccOf[k]) ccOf[k] = m.leagueCc;
+      });
       var order = function (a, b) { return (a.finished ? 1 : 0) - (b.finished ? 1 : 0) || String(a.startingAt).localeCompare(String(b.startingAt)); };
       var names = Object.keys(byLeague).sort(function (a, b) {
         var ua = byLeague[a].some(function (m) { return !m.finished; }), ub = byLeague[b].some(function (m) { return !m.finished; });
-        return (ua ? 0 : 1) - (ub ? 0 : 1) || a.localeCompare(b, 'pt');
+        return (FAV.l[a] ? 0 : 1) - (FAV.l[b] ? 0 : 1) || (ua ? 0 : 1) - (ub ? 0 : 1) || a.localeCompare(b, 'pt');
       });
-      var nav = names.length > 1 ? '<div class="lnav">' + names.map(function (n, i) {
-        return '<a href="#lg' + i + '">' + (flag(ccOf[n]) ? flag(ccOf[n]) + ' ' : '') + esc(n) + ' <i>' + byLeague[n].length + '</i></a>'; }).join('') + '</div>' : '';
-      $('#view').innerHTML = html + nav + names.map(function (n, i) {
-        var ms = byLeague[n].sort(order);
-        return '<details class="lg" id="lg' + i + '" open><summary class="lgh"><span>' + (flag(ccOf[n]) ? flag(ccOf[n]) + ' ' : '') + esc(n) + '</span><i>' + ms.length + (ms.length === 1 ? ' jogo' : ' jogos') + '</i></summary>' + (past ? '' : stBox(ms)) + ms.map(card).join('') + '</details>';
+      var groups = (favM.length ? [{ n: '⭐ Os meus jogos', ms: favM.sort(order), special: true }] : []).concat(names.map(function (n) { return { n: n, ms: byLeague[n].sort(order), cc: ccOf[n] }; }));
+      var nav = groups.length > 1 ? '<div class="lnav">' + groups.map(function (g, i) {
+        return '<a href="#lg' + i + '">' + (g.cc && flag(g.cc) ? flag(g.cc) + ' ' : '') + esc(g.n) + ' <i>' + g.ms.length + '</i></a>'; }).join('') + '</div>' : '';
+      $('#view').innerHTML = html + nav + groups.map(function (g, i) {
+        var ms = g.ms;
+        return '<details class="lg" id="lg' + i + '" open><summary class="lgh"><span>' + (g.cc && flag(g.cc) ? flag(g.cc) + ' ' : '') + esc(g.n) + (g.special || past ? '' : ' ' + star(FAV.l[g.n], 'data-favl', g.n)) + '</span><i>' + ms.length + (ms.length === 1 ? ' jogo' : ' jogos') + '</i></summary>' + (past || g.special ? '' : stBox(ms)) + ms.map(card).join('') + '</details>';
       }).join('');
     }
   }
@@ -752,6 +783,14 @@
     return Promise.resolve(fallback());
   }
   $('#view').addEventListener('click', function (ev) {
+    var t0 = ev.target.closest && ev.target.closest('[data-favl],[data-favt],[data-share]');
+    if (t0) {
+      ev.preventDefault();
+      if (t0.hasAttribute('data-share')) { shareMatch(t0.getAttribute('data-share')); return; }
+      var kind = t0.hasAttribute('data-favl') ? 'l' : 't', name = t0.getAttribute(kind === 'l' ? 'data-favl' : 'data-favt');
+      if (FAV[kind][name]) delete FAV[kind][name]; else FAV[kind][name] = 1;
+      saveFav(); render(); return;
+    }
     var el = ev.target.closest && ev.target.closest('.cp'); if (!el) return;
     var t = el.getAttribute('data-copy');
     copyText(t).then(function (ok) { toast(ok ? 'Copiado: ' + t : 'Não foi possível copiar'); });

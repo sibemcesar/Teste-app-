@@ -135,3 +135,7 @@ Estimativa em regime normal: cerca de 40 000 pedidos por mês (limite do plano: 
 - **Onze confirmado:** ligado (`LINEUPS=0` desliga; ≤ 40 pedidos por execução). Só pede nos 100 minutos antes do jogo; cada onze confirmado custa 1 pedido (+ o recálculo da previsão). Precisa de execuções frequentes: o GitHub tem corrido a Action de 6 em 6 a 8 horas, por isso o `cron` usa minutos fora de hora (17 e 47). Para execuções fiáveis de 30 em 30 minutos é preciso um disparador externo (ex.: cron-job.org a chamar `workflow_dispatch`).
 - **Preenchimento de dias antigos:** 21 dias, 2 por execução, ≤ 400 pedidos por execução e só com mais de 50 000 pedidos sobrando.
 - **Teto por execução:** `MAX_REQUESTS` = 1200.
+
+## Favoritos e partilha
+- **Favoritos:** a estrela ao lado de cada liga e de cada equipa guarda-a no telemóvel (`localStorage`, chave `prev_fav`). Os jogos das equipas favoritas aparecem num grupo "⭐ Os meus jogos" no topo; as ligas favoritas ficam primeiro.
+- **Partilhar:** o botão "Partilhar" de cada jogo por acontecer abre a folha de partilha do telemóvel (WhatsApp incluído) com o jogo, a hora, a dica, as chances 1X2 e o aviso de que não há garantias; sem folha de partilha, abre o WhatsApp Web.
