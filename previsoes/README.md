@@ -142,3 +142,6 @@ Estimativa em regime normal: cerca de 40 000 pedidos por mês (limite do plano: 
 
 ## Topo da página (telemóvel)
 A barra dos dias fica fixa ao rolar. A pesquisa ocupa uma só linha com o botão **Filtros**, que abre o painel com o filtro por horas e o Modo seguro; o botão mostra quantos filtros estão ativos e, com o painel fechado, uma linha resume quais.
+
+## Boletim
+Em cada jogo, **+ Boletim** junta a dica principal (ou a do Modo seguro) ao boletim; no Construtor de aposta, **Adicionar ao boletim** junta a combinação montada. Fica uma escolha por jogo. A barra fixa em baixo mostra a chance de acertar tudo (produto das chances, porque jogos diferentes são independentes) e a odd justa, e permite remover, copiar, partilhar (WhatsApp) e limpar. Guarda-se no telemóvel (`prev_slip`) e os jogos já começados são descartados.

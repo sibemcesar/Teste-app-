@@ -59,6 +59,7 @@
   .fbtn{background:var(--card);border:1px solid var(--line);color:var(--acc);font:inherit;font-weight:700;padding:0 14px;border-radius:12px;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:6px}
   .fbtn[aria-expanded="true"]{border-color:var(--acc)}
   .fn{background:var(--acc);color:#0b0d12;border-radius:999px;font-size:11px;min-width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center}
+  .fn[hidden]{display:none}
   .fsum{margin-top:6px;font-size:12px;color:var(--acc)}
   .fpanel{margin-top:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px 12px 12px}
   .fl{margin:10px 0 0;font-size:12px;color:var(--mut)}
@@ -102,6 +103,20 @@
   .sh{background:var(--card2);border:1px solid var(--line);color:var(--acc);font:inherit;font-size:12px;padding:3px 10px;border-radius:999px;cursor:pointer}
   .found{color:var(--mut);font-size:12px;margin:4px 0 8px}
   details.bb{margin-top:8px}
+  .sh.on,.addslip.on{background:#26344d;border-color:var(--acc);color:var(--acc)}
+  .addslip{font:700 13px inherit;width:100%;margin-top:10px;padding:10px;border-radius:10px;border:1px solid var(--acc);background:transparent;color:var(--acc);cursor:pointer}
+  body.hasslip{padding-bottom:84px}
+  .slip{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#141b2a;border-top:1px solid var(--acc);box-shadow:0 -6px 20px rgba(0,0,0,.4);padding:8px 14px calc(8px + env(safe-area-inset-bottom))}
+  .slip .sbar{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;color:var(--tx);font:inherit;padding:4px 0;cursor:pointer;text-align:left}
+  .slip .sbar b{color:var(--acc)} .slip .sbar .sp{flex:1}
+  .slip .sbody{max-height:50vh;overflow:auto;margin-top:6px}
+  .slip .si{display:flex;gap:8px;align-items:flex-start;border-top:1px solid var(--line);padding:8px 0;font-size:13px}
+  .slip .si .t{flex:1;min-width:0} .slip .si small{display:block;color:var(--mut)}
+  .slip .si button{background:none;border:0;color:var(--mut);font-size:16px;cursor:pointer}
+  .slip .sact{display:flex;gap:8px;margin-top:8px}
+  .slip .sact button{flex:1;font:700 13px inherit;padding:10px;border-radius:10px;border:1px solid var(--acc);background:transparent;color:var(--acc);cursor:pointer}
+  .slip .sact button.pri{background:var(--acc);color:#0b0d12}
+  .slip .sn{font-size:11px;color:var(--mut);margin-top:8px}
   .bbh{font-size:12px;color:var(--mut);margin:10px 0 6px}
   .bbs{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:6px;font-size:12px}
   .bbs .t{flex:1}.bbs b{color:var(--acc);white-space:nowrap}
@@ -397,9 +412,11 @@
         : '<div class="big">' + pct(c) + ' <small style="font-size:13px;color:var(--mut)">odd justa ' + oddOf(c) + '</small></div>' +
           '<p>Se fossem independentes daria ' + pct(indep) + '. A diferença vem de os mercados estarem ligados entre si.</p>') +
         (st.sel.some(function (id) { return /^(ck|cth|cta|c1|kt|kth|kta|k1):/.test(id); }) && st.sel.some(function (id) { return !/^(ck|cth|cta|c1|kt|kth|kta|k1):/.test(id); }) ? '<p>Escanteios e cartões são tratados como independentes dos golos.</p>' : '') +
-        '<p>Calculado a partir da distribuição de golos do modelo. Não são odds da casa: só há valor se a casa pagar mais do que a odd justa.</p></div>';
+        '<p>Calculado a partir da distribuição de golos do modelo. Não são odds da casa: só há valor se a casa pagar mais do que a odd justa.</p>' +
+        (c >= 0.0005 ? '<button type="button" class="addslip" data-act="slip">+ Adicionar ao boletim</button>' : '') + '</div>';
     }
     box.innerHTML = h;
+    slipMark();
   }
   function bbMid(el) { var d = el.closest('details.bb'); return d && d.dataset.mid; }
   document.addEventListener('toggle', function (e) {
@@ -411,12 +428,78 @@
     if (act === 'use') st.sel = st.sug[b.dataset.i].ids.slice();
     else if (act === 'tog') { var k = st.sel.indexOf(b.dataset.id); if (k >= 0) st.sel.splice(k, 1); else if (st.sel.length < BB_MAX) st.sel.push(b.dataset.id); }
     else if (act === 'rm') st.sel = st.sel.filter(function (x) { return x !== b.dataset.id; });
+    else if (act === 'slip') {
+      var bm = byId[mid].m, bp = byId[mid].p;
+      slipSet(bm, st.sel.map(function (id) { return nm(bm, optInfo(bp, id).label); }).join(' + '), window.Engine.comboProb(bbJoint(mid), st.sel, bbX(mid)));
+      toast('Adicionado ao boletim'); return;
+    }
     else return;
     bbRender(mid);
   });
   document.addEventListener('change', function (e) {
     var t = e.target; if (!t.dataset || t.dataset.act !== 'grp') return;
     var mid = bbMid(t); bbState(mid).grp = t.value; bbRender(mid);
+  });
+
+  // ---------- boletim: junta uma escolha de cada jogo (jogos diferentes são independentes) ----------
+  var SL = [], slOpen = false;
+  try { var sv = JSON.parse(localStorage.getItem('prev_slip') || '[]'); if (Array.isArray(sv)) SL = sv.filter(function (x) { return x && x.mid != null && x.prob > 0 && new Date(x.start).getTime() > Date.now(); }); } catch (e) {}
+  function saveSlip() { try { localStorage.setItem('prev_slip', JSON.stringify(SL)); } catch (e) {} }
+  function slipHas(mid) { return SL.some(function (x) { return String(x.mid) === String(mid); }); }
+  function slipSet(m, label, prob) {
+    var i = -1; SL.forEach(function (x, k) { if (String(x.mid) === String(m.id)) i = k; });
+    var it = { mid: m.id, home: m.home.name, away: m.away.name, start: m.startingAt, label: label, prob: prob };
+    if (i >= 0) SL[i] = it; else SL.push(it);
+    saveSlip(); slipRender();
+  }
+  function slipToggleBest(id) {
+    var m = cache && cache.d.matches.filter(function (x) { return String(x.id) === String(id); })[0], p = m && norm(m.prediction); if (!p) return;
+    if (slipHas(id)) { SL = SL.filter(function (x) { return String(x.mid) !== String(id); }); saveSlip(); slipRender(); return; }
+    var b = p.best; if (safeOn) { var sp = safePick(p); if (sp) b = sp; }
+    slipSet(m, (b.short ? b.short + ': ' : '') + b.pickLabel, b.prob);
+  }
+  function slipTotal() { return SL.reduce(function (a, x) { return a * x.prob; }, 1); }
+  function slipText() {
+    var t = '🧾 Boletim (' + SL.length + (SL.length === 1 ? ' jogo' : ' jogos') + ')\n';
+    SL.forEach(function (x, i) { t += '\n' + (i + 1) + '. ' + x.home + ' vs ' + x.away + ' (' + hhmm(x.start) + ')\n   ✅ ' + x.label + ' · ' + pct(x.prob); });
+    var tp = slipTotal();
+    return t + '\n\n📊 Chance de acertar tudo: ' + pct(tp) + ' · odd justa ' + oddOf(tp) + '\nPrevisões do modelo, sem garantias.\n' + location.origin + location.pathname;
+  }
+  function slipMark() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-slip]'), function (b) {
+      var on = slipHas(b.getAttribute('data-slip')); b.classList.toggle('on', on); b.textContent = on ? 'No boletim ✓' : '+ Boletim';
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.addslip'), function (b) {
+      var d = b.closest('details.bb'), on = d && slipHas(d.dataset.mid); b.classList.toggle('on', !!on); b.textContent = on ? 'Atualizar no boletim ✓' : '+ Adicionar ao boletim';
+    });
+  }
+  function slipRender() {
+    var el = document.getElementById('slip');
+    document.body.classList.toggle('hasslip', SL.length > 0);
+    if (!SL.length) { if (el) el.remove(); slipMark(); return; }
+    if (!el) { el = document.createElement('div'); el.id = 'slip'; el.className = 'slip'; document.body.appendChild(el); }
+    var tp = slipTotal();
+    el.innerHTML = '<button type="button" class="sbar" data-s="open" aria-expanded="' + slOpen + '"><span>🧾 Boletim · ' + SL.length + (SL.length === 1 ? ' jogo' : ' jogos') + '</span><span class="sp"></span><span><b>' + pct(tp) + '</b> · odd ' + oddOf(tp) + '</span><span>' + (slOpen ? '▼' : '▲') + '</span></button>' +
+      (slOpen ? '<div class="sbody">' + SL.map(function (x, i) {
+        return '<div class="si"><div class="t">' + esc(x.home) + ' vs ' + esc(x.away) + '<small>' + esc(hhmm(x.start)) + ' · ' + esc(x.label) + ' · ' + pct(x.prob) + '</small></div><button type="button" data-s="rm" data-i="' + i + '" aria-label="Remover">✕</button></div>'; }).join('') +
+        '<div class="sact"><button type="button" class="pri" data-s="share">Partilhar</button><button type="button" data-s="copy">Copiar</button><button type="button" data-s="clear">Limpar</button></div>' +
+        '<div class="sn">A chance é o produto das chances de cada jogo (jogos diferentes não se influenciam). Quantos mais jogos, mais difícil acertar tudo. A odd é a justa, não a da casa.</div></div>' : '');
+    slipMark();
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('#slip [data-s]'); if (!b) return;
+    var a = b.getAttribute('data-s');
+    if (a === 'open') slOpen = !slOpen;
+    else if (a === 'rm') SL.splice(+b.getAttribute('data-i'), 1);
+    else if (a === 'clear') { SL = []; slOpen = false; }
+    else if (a === 'copy') { copyText(slipText()).then(function (ok) { toast(ok ? 'Boletim copiado' : 'Não foi possível copiar'); }); return; }
+    else if (a === 'share') {
+      var t = slipText();
+      if (navigator.share) navigator.share({ text: t }).catch(function () {});
+      else window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener');
+      return;
+    }
+    saveSlip(); slipRender();
   });
 
   // ---------- favoritos (ligas e equipas), guardados no telemóvel ----------
@@ -492,7 +575,7 @@
       }
     }
     var badge = m.finished ? 'terminado' : (p ? '<span class="cb ' + cClass(safeOn ? (safePick(p) || p.best).confidence : p.best.confidence) + '">Confiança ' + esc(safeOn ? (safePick(p) || p.best).confidence : p.best.confidence) + '</span>' : '');
-    return '<div class="card"><div class="top"><span>' + esc(hhmm(m.startingAt)) + '</span>' + (!m.finished && p ? '<button type="button" class="sh" data-share="' + esc(m.id) + '">Partilhar</button>' : '') + '<span>' + badge + '</span></div>' +
+    return '<div class="card"><div class="top"><span>' + esc(hhmm(m.startingAt)) + '</span>' + (!m.finished && p ? '<button type="button" class="sh" data-share="' + esc(m.id) + '">Partilhar</button><button type="button" class="sh' + (slipHas(m.id) ? ' on' : '') + '" data-slip="' + esc(m.id) + '">' + (slipHas(m.id) ? 'No boletim ✓' : '+ Boletim') + '</button>' : '') + '<span>' + badge + '</span></div>' +
       '<div class="teams"><div class="team">' + crest(m.home) + '<span class="cp" data-copy="' + esc(m.home.name) + '">' + esc(m.home.name) + '</span>' + star(FAV.t[m.home.name], 'data-favt', m.home.name) + '</div>' +
       '<div class="mid cp" data-copy="' + esc(m.home.name + ' vs ' + m.away.name) + '">' + esc(mid) + '</div>' +
       '<div class="team">' + crest(m.away) + '<span class="cp" data-copy="' + esc(m.away.name) + '">' + esc(m.away.name) + '</span>' + star(FAV.t[m.away.name], 'data-favt', m.away.name) + '</div></div>' + tipHtml + rows + '</div>';
@@ -808,9 +891,10 @@
     return Promise.resolve(fallback());
   }
   $('#view').addEventListener('click', function (ev) {
-    var t0 = ev.target.closest && ev.target.closest('[data-favl],[data-favt],[data-share]');
+    var t0 = ev.target.closest && ev.target.closest('[data-favl],[data-favt],[data-share],[data-slip]');
     if (t0) {
       ev.preventDefault();
+      if (t0.hasAttribute('data-slip')) { slipToggleBest(t0.getAttribute('data-slip')); return; }
       if (t0.hasAttribute('data-share')) { shareMatch(t0.getAttribute('data-share')); return; }
       var kind = t0.hasAttribute('data-favl') ? 'l' : 't', name = t0.getAttribute(kind === 'l' ? 'data-favl' : 'data-favt');
       if (FAV[kind][name]) delete FAV[kind][name]; else FAV[kind][name] = 1;
@@ -827,6 +911,7 @@
   $('#q').addEventListener('input', function () { if (!perfOn) render(); });
   $('#perf').addEventListener('click', function () { if (perfOn) showDay(current); else showStats(); });
   buildBar();
+  slipRender();
   showDay(0);
   loadCal().then(function () { if (cache && calBins && calBins.length) render(); });
 })();
