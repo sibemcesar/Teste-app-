@@ -59,6 +59,45 @@
   .fbtn{background:var(--card);border:1px solid var(--line);color:var(--acc);font:inherit;font-weight:700;padding:0 14px;border-radius:12px;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:6px}
   .fbtn[aria-expanded="true"]{border-color:var(--acc)}
   .fn{background:var(--acc);color:#0b0d12;border-radius:999px;font-size:11px;min-width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center}
+
+  /* ---------- animações, transições e indicador de carregamento ---------- */
+  button,.dchip,.wbtn,.lc,.fbtn,.perf,.safebtn,.sh,.addslip{transition:transform .12s ease,background-color .2s ease,border-color .2s ease,color .2s ease,opacity .2s ease,box-shadow .2s ease}
+  button:active,.dchip:active,.wbtn:active,.lc:active{transform:scale(.95)}
+  .card{transition:border-color .2s ease,transform .2s ease}
+  .spin,.busy::after{width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:spin .7s linear infinite;box-sizing:border-box}
+  .spin{display:inline-block;vertical-align:-3px;margin-right:8px}
+  .busy{position:relative;pointer-events:none;color:transparent!important}
+  .busy *{color:transparent!important}
+  .busy::after{content:'';position:absolute;left:50%;top:50%;margin:-8px 0 0 -8px}
+  .ld{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--mut);padding:18px 10px;font-size:13px}
+  .sk{height:150px;border-radius:16px;margin-bottom:12px;border:1px solid var(--line);background:linear-gradient(100deg,var(--card) 30%,var(--card2) 50%,var(--card) 70%) 0 0/200% 100%;animation:shimmer 1.2s linear infinite}
+  .tb{position:fixed;top:0;left:0;height:3px;width:0;background:var(--acc);z-index:60;opacity:0;pointer-events:none;transition:width .35s ease,opacity .25s ease}
+  .tb.on{opacity:1}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes shimmer{to{background-position:-200% 0}}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  @keyframes dropIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+  @keyframes sheetUp{from{transform:translateY(40px);opacity:.6}to{transform:none;opacity:1}}
+  @keyframes slideUp{from{transform:translateY(100%)}to{transform:none}}
+  @keyframes pop{from{opacity:0;transform:translateX(-50%) translateY(10px)}to{opacity:1;transform:translateX(-50%)}}
+  @keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  @keyframes bump{40%{transform:scale(1.25)}}
+  @media (prefers-reduced-motion:no-preference){
+    #view.enter .card,#view.enter .sum,#view.enter .lg>summary,#view.enter .lcf{animation:fadeUp .38s ease both}
+    #view.enter .lg .card:nth-child(n+3){animation-delay:.05s}#view.enter .lg .card:nth-child(n+4){animation-delay:.1s}#view.enter .lg .card:nth-child(n+5){animation-delay:.15s}#view.enter .lg .card:nth-child(n+6){animation-delay:.2s}
+    #view.enter .pbar b,#view.enter .x12 i{transform-origin:left;animation:grow .7s .15s ease both}
+    details[open]>:not(summary){animation:dropIn .25s ease}
+    .fpanel:not([hidden]),.welcome:not([hidden]){animation:dropIn .22s ease}
+    .hov:not([hidden]){animation:fadeIn .2s ease}
+    .hov:not([hidden]) .hsheet{animation:sheetUp .3s cubic-bezier(.2,.8,.2,1)}
+    .slip{animation:slideUp .3s cubic-bezier(.2,.8,.2,1)}
+    .slip .sbody{animation:dropIn .2s ease}
+    .toast{animation:pop .22s ease}
+    .fn,.slip .sbar b{animation:bump .3s ease}
+    .card:hover{border-color:#34405a}
+  }
+  @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}.spin,.busy::after{animation-duration:.9s!important}}
   .fn[hidden]{display:none}
   .lcf{display:flex;gap:6px;align-items:center;margin:0 0 8px;font-size:12px;color:var(--mut)}
   .lc{background:var(--card);border:1px solid var(--line);color:var(--tx);font:inherit;font-size:12px;padding:3px 10px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;opacity:.45}
@@ -205,7 +244,8 @@
 </head>
 <body>
 <div class="wrap">
-  <header><h1>Previsões</h1><button class="perf" id="perf" type="button">Desempenho</button><button class="perf hq" id="help" type="button" aria-label="Ajuda: o que significam os termos">?</button><small id="today"></small></header>
+  <div class="tb" id="tb" aria-hidden="true"></div>
+<header><h1>Previsões</h1><button class="perf" id="perf" type="button">Desempenho</button><button class="perf hq" id="help" type="button" aria-label="Ajuda: o que significam os termos">?</button><small id="today"></small></header>
   <nav class="days" id="days" aria-label="Dias"></nav>
   <div class="srch" id="search">
     <div class="srow"><input id="q" type="search" placeholder="Pesquisar equipa ou liga…" autocomplete="off" aria-label="Pesquisar jogos">
@@ -464,7 +504,10 @@
   }
   function bbMid(el) { var d = el.closest('details.bb'); return d && d.dataset.mid; }
   document.addEventListener('toggle', function (e) {
-    var d = e.target; if (d && d.classList && d.classList.contains('bb') && d.open) bbRender(d.dataset.mid);
+    var d = e.target; if (!(d && d.classList && d.classList.contains('bb') && d.open)) return;
+    var bx = d.querySelector('.bbbody'), sm = d.querySelector('summary');
+    if (bx && !bx.children.length) bx.innerHTML = '<div class="ld"><span class="spin"></span>A calcular as combinações…</div>';
+    withBusy(null, function () { bbRender(d.dataset.mid); });
   }, true);
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-act]'); if (!b || !b.closest('details.bb')) return;
@@ -672,7 +715,7 @@
       return '<button class="dchip' + (b < 0 ? ' fut' : '') + '" data-b="' + b + '"><span>' + esc(top) + '</span><b>' + d.getDate() + '</b></button>';
     }).join('');
     $('#days').querySelectorAll('.dchip').forEach(function (c) {
-      c.addEventListener('click', function () { showDay(Number(c.dataset.b)); });
+      c.addEventListener('click', function () { showDay(Number(c.dataset.b), false, c); });
     });
   }
   function markBar() {
@@ -725,6 +768,22 @@
   }
 
   // botão "Filtros": mostra quantos filtros estão ativos e, com o painel fechado, quais
+  // indicador de carregamento: spinner no botão tocado (aparece logo, antes da função demorar) + barra fina no topo
+  var tbT;
+  function topbar(on) {
+    var t = document.getElementById('tb'); if (!t) return; clearTimeout(tbT);
+    if (on) { t.style.transition = 'none'; t.style.width = '0'; void t.offsetWidth; t.style.transition = ''; t.classList.add('on'); t.style.width = '70%'; }
+    else { t.style.width = '100%'; tbT = setTimeout(function () { t.classList.remove('on'); tbT = setTimeout(function () { t.style.width = '0'; }, 260); }, 220); }
+  }
+  function withBusy(btn, fn) { // mostra o spinner, deixa o ecrã pintar e só então corre a função (que pode devolver uma promessa)
+    if (btn) { if (btn.classList.contains('busy')) return; btn.classList.add('busy'); }
+    var t0 = Date.now();
+    var done = function () { var w = Math.max(0, 260 - (Date.now() - t0)); setTimeout(function () { if (btn) btn.classList.remove('busy'); }, w); };
+    requestAnimationFrame(function () { setTimeout(function () {
+      var r; try { r = fn(); } catch (e) { done(); throw e; }
+      Promise.resolve(r).then(done, done);
+    }, 16); });
+  }
   var LCONF = {}; // filtro por cor dentro de cada liga (por nome); omitido = todas ligadas
   var CONF = { 'c-alta': true, 'c-media': true, 'c-baixa': true }; // filtro por confiança: todas ligadas por padrão
   function confOf(m) {
@@ -756,7 +815,7 @@
   function markWins() {
     $('#wins').innerHTML = WINS.map(function (w) { return '<button type="button" class="wbtn' + (w[0] === win ? ' on' : '') + '" data-h="' + w[0] + '">' + w[1] + '</button>'; }).join('');
     $('#wins').querySelectorAll('.wbtn').forEach(function (b) {
-      b.addEventListener('click', function () { win = Number(b.dataset.h); showDay(current > 0 ? 0 : current, true); });
+      b.addEventListener('click', function () { win = Number(b.dataset.h); showDay(current > 0 ? 0 : current, true, b); });
     });
   }
   // janela "daqui a N horas": junta hoje e amanhã (a janela pode passar da meia-noite) e fica só com jogos que ainda não começaram
@@ -772,17 +831,23 @@
     });
   }
 
-  function showDay(back, keepWin) {
+  var SKEL = '<div class="ld"><span class="spin"></span>A carregar…</div><div class="sk"></div><div class="sk"></div>';
+  function enter() { var v = $('#view'); v.classList.add('enter'); clearTimeout(enter.t); enter.t = setTimeout(function () { v.classList.remove('enter'); }, 1100); }
+  function showDay(back, keepWin, btn) {
     if (!keepWin) win = 0;
-    setPerf(false); current = back; markBar(); markWins(); markFilters();
     var date = utcDay(back), past = back > 0;
-    $('#view').innerHTML = '<div class="empty">A carregar…</div>';
-    $('#search').style.display = past ? 'none' : '';
-    (win > 0 && !past ? loadWindow() : loadDay(date, past)).then(function (d) {
-      if (current !== back) return; // entretanto escolheste outro dia
-      cache = { back: back, d: d };
-      render();
-    }).catch(fail);
+    var go = function () {
+      setPerf(false); current = back; markBar(); markWins(); markFilters();
+      $('#view').innerHTML = SKEL;
+      $('#search').style.display = past ? 'none' : '';
+      topbar(true);
+      return (win > 0 && !past ? loadWindow() : loadDay(date, past)).then(function (d) {
+        if (current !== back) return; // entretanto escolheste outro dia
+        cache = { back: back, d: d };
+        enter(); render();
+      }).catch(fail).then(function () { topbar(false); });
+    };
+    if (btn) withBusy(btn, go); else go();
   }
 
   var perfOn = false;
@@ -832,12 +897,13 @@
   }
   function showStats() {
     setPerf(true); setBanner(DEMO ? DEMO_MSG : '');
-    $('#view').innerHTML = '<div class="empty">A carregar…</div>';
+    $('#view').innerHTML = SKEL; topbar(true);
     var get = DEMO ? Promise.resolve(demoStats()) : fetch(DATA_BASE + 'desempenho.json', { cache: 'no-store' }).then(function (r) {
       if (r.status === 404) return null; if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
     var getM = DEMO ? Promise.resolve({ status: 'a-aprender', games: 62, minGames: 150, reason: 'Poucos jogos terminados para aprender com segurança.', params: null })
       : fetch(DATA_BASE + 'modelo.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
-    Promise.all([get, getM]).then(function (both) {
+    return Promise.all([get, getM]).then(function (both) {
+      topbar(false); enter();
       var st = both[0], model = both[1];
       if (!perfOn) return;
       if (!st) { $('#view').innerHTML = '<div class="empty">Ainda não há estatísticas. O gerador cria-as quando houver jogos terminados.</div>'; return; }
@@ -900,7 +966,7 @@
     var d = ev.target;
     if (!d || !d.classList || !d.classList.contains('cl') || !d.open) return;
     var box = d.querySelector('.clb'); if (!box || box.dataset.done) return;
-    box.textContent = 'A carregar…';
+    box.innerHTML = '<div class="ld"><span class="spin"></span>A carregar…</div>';
     loadStand().then(function (S) {
       var e = S[d.getAttribute('data-lid')];
       if (!e || !e.rows || !e.rows.length) { box.innerHTML = '<p class="note">Classificação indisponível para esta competição (por exemplo, taças sem tabela, ou ainda não carregada).</p>'; return; }
@@ -979,6 +1045,7 @@
   }
 
   function fail(e) {
+    topbar(false);
     $('#view').innerHTML = '<div class="empty">Não foi possível carregar os dados (' + esc(e.message) + ').<br><br>' +
       'Verifica a ligação à internet. Para ver só o visual, abre com <b>?demo=1</b> no fim do endereço.</div>';
   }
@@ -1034,9 +1101,9 @@
   $('#fbtn').addEventListener('click', function () {
     var o = $('#fpanel').hidden; $('#fpanel').hidden = !o; $('#fbtn').setAttribute('aria-expanded', o ? 'true' : 'false'); markFilters();
   });
-  $('#safeBtn').addEventListener('click', function () { safeOn = !safeOn; safeRender(); (safeOn ? loadCal() : Promise.resolve()).then(render); });
+  $('#safeBtn').addEventListener('click', function () { var b = this; withBusy(b, function () { safeOn = !safeOn; safeRender(); return (safeOn ? loadCal() : Promise.resolve()).then(render); }); });
   $('#q').addEventListener('input', function () { if (!perfOn) render(); });
-  $('#perf').addEventListener('click', function () { if (perfOn) showDay(current); else showStats(); });
+  $('#perf').addEventListener('click', function () { var b = this; if (perfOn) showDay(current, false, b); else withBusy(b, function () { return showStats(); }); });
   buildBar();
   slipRender();
   showDay(0);
