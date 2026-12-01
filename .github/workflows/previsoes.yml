@@ -25,6 +25,10 @@ jobs:
     environment: SPORTMONKS_API_TOKEN
     steps:
       - uses: actions/checkout@v4
+        with:
+          # a versão mais recente do ramo (e não a do momento do disparo): uma execução que esperou na fila
+          # arrancava com dados antigos e dava conflito ao guardar
+          ref: ${{ github.ref_name }}
 
       - uses: actions/setup-node@v4
         with:
@@ -47,6 +51,6 @@ jobs:
             echo "Sem alterações"
           else
             git commit -m "Atualiza previsões"
-            git pull --rebase origin "${GITHUB_REF_NAME}"
+            git pull --rebase -X theirs origin "${GITHUB_REF_NAME}" # em conflito, ganham os dados acabados de gerar
             git push
           fi
