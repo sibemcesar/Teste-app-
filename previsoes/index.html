@@ -636,7 +636,7 @@
         tipHtml += x12Bar(p, m);
         var g = groupsHtml(p, m.odds);
         rows = '<details class="dt"><summary class="btn">Detalhes e todas as probabilidades (' + g.n + ')</summary><div class="dtx">' + dx + '</div>' +
-          '<p class="note">Probabilidade · odd justa (1 ÷ probabilidade). A opção mais provável de cada mercado está a negrito.' + (m.odds ? ' Por baixo da odd justa está a odd da casa' + (m.odds.bk ? ' (' + esc(m.odds.bk) + ')' : '') + '; a verde, o modelo vê mais de 5% de valor. Se a diferença for grande, desconfia do modelo: as casas sabem de lesões e escalações.' : '') + '</p>' + g.html +
+          (p.mk ? '<p class="note">Esta previsão junta o modelo com as odds da casa' + (p.mk.bk ? ' (' + esc(p.mk.bk) + ')' : '') + ': ' + Math.round(p.mk.w * 100) + '% de peso nas odds, porque elas já sabem de lesões, onze e apostas de profissionais.</p>' : '') + '<p class="note">Probabilidade · odd justa (1 ÷ probabilidade). A opção mais provável de cada mercado está a negrito.' + (m.odds ? ' Por baixo da odd justa está a odd da casa' + (m.odds.bk ? ' (' + esc(m.odds.bk) + ')' : '') + '; a verde, o modelo vê mais de 5% de valor. Se a diferença for grande, desconfia do modelo: as casas sabem de lesões e escalações.' : '') + '</p>' + g.html +
           '<div class="chips">Forma ' + esc(m.home.name) + ': ' + chips(m.home.form) + '</div>' +
           '<div class="chips">Forma ' + esc(m.away.name) + ': ' + chips(m.away.form) + '</div></details>' + bbShell(m, p);
       }

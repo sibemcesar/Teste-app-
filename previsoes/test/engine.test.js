@@ -263,3 +263,31 @@ console.log('\n' + n + ' testes passaram');
   assert.ok(Math.abs(J1.reduce((s, r) => s + r.p, 0) - 1) < 1e-9, 'continua a somar 1');
   console.log('ok ratings, ajuste e Dixon-Coles');
 }
+
+// ---------- odds das casas dentro da previsão e dica com mais mercados ----------
+{
+  const J0 = E.joint(1.6, 0.9, 0.45, 0, 0), P0 = (ids) => E.comboProb(J0, ids), od = (p) => +((1 / p) * 0.97).toFixed(2);
+  const odds = { bk: 'Pinnacle', m: { '1x2:1': od(P0(['1x2:1'])), '1x2:X': od(P0(['1x2:X'])), '1x2:2': od(P0(['1x2:2'])), 'ou:o2.5': od(P0(['ou:o2.5'])), 'ou:u2.5': od(P0(['ou:u2.5'])), 'ou:o3.5': od(P0(['ou:o3.5'])), 'ou:u3.5': od(P0(['ou:u3.5'])) } };
+  const mk = E.marketGoals(odds);
+  assert.ok(mk && Math.abs(mk.lh - 1.6) < 0.03 && Math.abs(mk.la - 0.9) < 0.03, 'recupera os golos esperados a partir das odds: ' + JSON.stringify(mk));
+  assert.strictEqual(E.marketGoals({ m: { '1x2:1': 1.5 } }), null, 'odds insuficientes: null');
+  assert.strictEqual(E.marketGoals({ m: { '1x2:1': 1.5, '1x2:X': 9, '1x2:2': 9, 'ou:o2.5': 3.5, 'ou:u2.5': 1.3 } }), null, 'odds incoerentes: null');
+  // as odds dizem que o jogo é de muitos golos; o modelo (forma fraca) diz o contrário: a previsão aproxima-se das odds
+  const lowForm = Array.from({ length: 6 }, () => ({ gf: 0, ga: 1, home: true })), noMk = E.buildPrediction(lowForm, lowForm, null, 'L');
+  const hi = E.marketGoals({ bk: 'X', m: { '1x2:1': 2.6, '1x2:X': 3.6, '1x2:2': 2.7, 'ou:o2.5': 1.45, 'ou:u2.5': 2.8, 'ou:o3.5': 2.3, 'ou:u3.5': 1.65 } });
+  const withMk = E.buildPrediction(lowForm, lowForm, null, 'L', null, null, null, null, hi);
+  const o25 = (pr) => pr.groups.find((g) => g.key === 'ou').options.find((o) => o.id === 'ou:o2.5').prob;
+  assert.ok(o25(withMk) > o25(noMk) + 0.05, 'mais de 2,5 sobe com as odds: ' + o25(noMk) + ' -> ' + o25(withMk));
+  assert.ok(withMk.mk && withMk.mk.w === 0.6 && !noMk.mk, 'a previsão guarda o uso das odds');
+  assert.deepStrictEqual(E.buildPrediction(lowForm, lowForm, null, 'L', null, null, null, null, null).xg, noMk.xg, 'sem odds nada muda');
+  // a dica principal vem de muitos mercados e respeita o teto
+  const ids = new Set();
+  for (const [a, b] of [[1.0, 1.0], [2.2, 0.5], [0.8, 1.6], [1.5, 1.4], [0.7, 0.6], [2.0, 1.9]]) {
+    const f = (g, k) => Array.from({ length: 6 }, () => ({ gf: g, ga: k, home: true }));
+    const pr = E.buildPrediction(f(a, b), f(b, a), null, 'L');
+    assert.ok(pr.best.prob <= 0.72 + 1e-9, 'abaixo do teto: ' + pr.best.prob);
+    ids.add(pr.best.id.split(':')[0]);
+  }
+  assert.ok(ids.size >= 2, 'a dica varia de mercado: ' + [...ids].join(','));
+  console.log('ok - odds da casa na previsão e dica com mais mercados');
+}

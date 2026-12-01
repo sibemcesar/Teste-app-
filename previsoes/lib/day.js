@@ -84,7 +84,15 @@ async function buildDay(date, old) {
     // previsão congelada: jogo já começado/terminado, ou já calculada com o modelo atual.
     // Jogos que ainda não começaram são recalculados quando o modelo muda (continua a ser antes do apito).
     const op = o && o.prediction;
-    const moreStats = !!(P.matchStats && op && op.cn === 2 && P.statsBudgetLeft && P.statsBudgetLeft() > 30) || needRef(f, op) || needAb(f, op); // faltavam estatísticas (orçamento) ou o árbitro acabou de ser nomeado
+    // odds das casas (só jogos que ainda não começaram, e só com a quota mensal folgada): entram na previsão (mk)
+    let odds = null;
+    if (P.matchOdds && !finished && kick > Date.now() && kick <= Date.now() + 24 * 3600000) {
+      const q = P.quotaInfo && P.quotaInfo();
+      if (!(q && q.limit && q.remaining < OPT_QUOTA * q.limit)) odds = await P.matchOdds(f.id);
+    }
+    const mk = odds ? E.marketGoals(odds) : null;
+    const needMk = !!(op && mk && E.getParams().mktWeight > 0 && (!op.mk || op.mk.sig !== mk.sig));
+    const moreStats = !!(P.matchStats && op && op.cn === 2 && P.statsBudgetLeft && P.statsBudgetLeft() > 30) || needRef(f, op) || needAb(f, op) || needMk; // faltavam estatísticas (orçamento), o árbitro acabou de ser nomeado ou as odds mudaram
     const frozen = !!(op && op.v === 2 && (finished || kick <= Date.now() || (op.rev === E.REV && op.pv === (E.getParams().version || 0) && !moreStats)));
     const [hh, ah] = frozen ? [[], []] : await Promise.all([P.history(home.id, date), P.history(away.id, date)]);
     let xs = null; // estatísticas dos jogos (xG da época), se a fonte as tiver
@@ -120,15 +128,9 @@ async function buildDay(date, old) {
       const [th, ta] = await Promise.all([teamRows(home.id, fh), teamRows(away.id, fa)]);
       cs = { C: { h: th.C, a: ta.C }, K: { h: th.K, a: ta.K } };
     }
-    // odds das casas (só jogos que ainda não começaram, e só com a quota mensal folgada)
-    let odds = null;
-    if (P.matchOdds && !finished && kick > Date.now() && kick <= Date.now() + 24 * 3600000) {
-      const q = P.quotaInfo && P.quotaInfo();
-      if (!(q && q.limit && q.remaining < OPT_QUOTA * q.limit)) odds = await P.matchOdds(f.id);
-    }
     const formStr = (rows) => rows.slice(0, 5).map((r) => (r.gf > r.ga ? 'V' : r.gf === r.ga ? 'E' : 'D'));
 
-    const prediction = frozen ? null : E.buildPrediction(E.adjustForm(fh, ratings), E.adjustForm(fa, ratings), E.toResult(final, ht, extra), f.league && f.league.name, xs, cs, refMap.get(f.id) && refMap.get(f.id).a ? { avg: refMap.get(f.id).a, g: refMap.get(f.id).g } : null, abMap.get(f.id) || null);
+    const prediction = frozen ? null : E.buildPrediction(E.adjustForm(fh, ratings), E.adjustForm(fa, ratings), E.toResult(final, ht, extra), f.league && f.league.name, xs, cs, refMap.get(f.id) && refMap.get(f.id).a ? { avg: refMap.get(f.id).a, g: refMap.get(f.id).g } : null, abMap.get(f.id) || null, mk);
     const abn = abMap.get(f.id);
     const ref = refMap.get(f.id);
     if (prediction) prediction.cn = prediction.cx || prediction.kx ? 1 : incomplete ? 2 : 0; // 1 = com estatísticas, 2 = faltaram (orçamento), 0 = sem estatísticas

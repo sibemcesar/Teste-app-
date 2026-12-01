@@ -20,11 +20,12 @@ const DEFAULTS = Object.freeze({
   absAtt: 0, // peso das ausências de ataque (valor de mercado dos avançados/médios que não jogam ÷ valor do núcleo do plantel). 0 até o modelo provar que ajuda
   absDef: 0, // idem para a defesa (guarda-redes e defesas)
   counts: {}, // escanteios (C) e cartões (K) aprendidos: { C: { w, homeF, awayF, disp } } — por cima de COUNT
+  mktWeight: 0.6, // peso das odds das casas (Pinnacle) na previsão, quando existem: 0 = ignora, 1 = só as odds. O mercado junta muita informação (lesões, onze, apostas profissionais)
   bttsShift: 0, // correção (em logit) à probabilidade de ambas marcarem, aprendida dos resultados
   leagues: {}, // média própria de algumas ligas: { "Premier League": 1.5 }
 });
 // REV muda quando o modelo muda de forma: previsões de jogos que ainda não começaram são recalculadas.
-const REV = 7;
+const REV = 8;
 let PARAMS = { ...DEFAULTS };
 const setParams = (p) => { PARAMS = { ...DEFAULTS, ...(p || {}), leagues: { ...((p && p.leagues) || {}) }, counts: { ...((p && p.counts) || {}) } }; };
 const getParams = () => PARAMS;
@@ -448,10 +449,58 @@ function applyRef(x, y, ref, C) {
   const f = ((1 - C.refW) * tot + C.refW * rs) / tot;
   return { x: clamp(x * f, 0.2, C.max / 2), y: clamp(y * f, 0.2, C.max / 2) };
 }
-function buildPrediction(formHome, formAway, result, league, xs, cs, ref, ab) {
+// ---------- odds das casas -> golos esperados ----------
+// Tira a margem da casa (normalização proporcional) e procura os golos esperados (casa, fora) que melhor explicam
+// o 1X2, o total de golos (várias linhas) e ambas marcam. Devolve null se as odds forem insuficientes ou incoerentes.
+function marketGoals(odds) {
+  const m = odds && odds.m;
+  if (!m) return null;
+  const pair = (a, b) => (m[a] > 1 && m[b] > 1 ? (1 / m[a]) / (1 / m[a] + 1 / m[b]) : null);
+  if (!(m['1x2:1'] > 1 && m['1x2:X'] > 1 && m['1x2:2'] > 1)) return null;
+  const iv = [1 / m['1x2:1'], 1 / m['1x2:X'], 1 / m['1x2:2']], sv = iv[0] + iv[1] + iv[2];
+  const t12 = iv.map((x) => x / sv);
+  const lines = [];
+  for (const l of [1.5, 2.5, 3.5, 4.5]) { const p = pair('ou:o' + l, 'ou:u' + l); if (p != null) lines.push([l, p]); }
+  if (!lines.some((x) => x[0] === 2.5)) return null;
+  const tb = pair('btts:Y', 'btts:N');
+  const M = 12;
+  const err = (lh, la) => {
+    const A = pmf(lh, M), B = pmf(la, M);
+    let w1 = 0, d = 0, w2 = 0;
+    const tot = new Array(2 * M + 1).fill(0);
+    for (let i = 0; i <= M; i++) for (let j = 0; j <= M; j++) { const q = A[i] * B[j]; tot[i + j] += q; if (i > j) w1 += q; else if (i === j) d += q; else w2 += q; }
+    let e = (w1 - t12[0]) ** 2 + (d - t12[1]) ** 2 + (w2 - t12[2]) ** 2, n = 3;
+    for (const [l, p] of lines) { let o = 0; for (let k = 0; k < tot.length; k++) if (k > l) o += tot[k]; e += (o - p) ** 2; n++; }
+    if (tb != null) { e += ((1 - Math.exp(-lh)) * (1 - Math.exp(-la)) - tb) ** 2; n++; }
+    return [e, n];
+  };
+  let x = 1.4, y = 1.1, step = 0.5, best = err(x, y)[0];
+  while (step > 0.002) {
+    let moved = false;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) {
+      const nx = x + dx * step, ny = y + dy * step;
+      if (nx < 0.05 || ny < 0.05 || nx > 6 || ny > 6) continue;
+      const e = err(nx, ny)[0];
+      if (e < best - 1e-12) { best = e; x = nx; y = ny; moved = true; }
+    }
+    if (!moved) step /= 2;
+  }
+  const rmse = Math.sqrt(best / err(x, y)[1]);
+  if (rmse > 0.05) return null; // odds incoerentes entre si
+  return { lh: Math.round(x * 1000) / 1000, la: Math.round(y * 1000) / 1000, bk: odds.bk || '', rmse: Math.round(rmse * 1000) / 1000, sig: Math.round(x * 20) + '/' + Math.round(y * 20) };
+}
+
+// mercados candidatos à dica principal (a mais provável abaixo do teto, para não sair sempre o quase certo)
+const PICK_RE = /^(1x2:[1X2]|dc:(1X|12|X2)|ou:(o|u)(1\.5|2\.5|3\.5|4\.5)|btts:[YN]|(th|ta):(o|u)(0\.5|1\.5))$/;
+const PICK_CAP = 0.72;
+const PICK_SHORT = { '1x2': 'Resultado', dc: 'Dupla hipótese', ou: 'Golos', btts: 'Ambas marcam', th: 'Golos da casa', ta: 'Golos do visitante' };
+
+function buildPrediction(formHome, formAway, result, league, xs, cs, ref, ab, mk) {
   const xg = expectedGoals(formHome, formAway, league, xs);
   if (!xg) return null;
-  const L = applyAbs(xg.lh, xg.la, ab);
+  let L = applyAbs(xg.lh, xg.la, ab);
+  const mw = mk && PARAMS.mktWeight > 0 ? Math.min(1, PARAMS.mktWeight) : 0;
+  if (mw) L = { lh: Math.exp((1 - mw) * Math.log(L.lh) + mw * Math.log(mk.lh)), la: Math.exp((1 - mw) * Math.log(L.la) + mw * Math.log(mk.la)) }; // mistura (média geométrica) com os golos que as odds implicam
   const J = joint(L.lh, L.la);
 
   // resultados exatos mais prováveis
@@ -488,15 +537,17 @@ function buildPrediction(formHome, formAway, result, league, xs, cs, ref, ab) {
     }
   }
 
-  // dica principal: a opção mais provável entre os mercados "principais"
-  let best = null;
+  // dica principal: a opção mais provável entre muitos mercados, mas só até ao teto (acima disso é demasiado óbvia)
+  let best = null, fallback = null;
   for (const g of GROUPS) {
     for (const op of g.options) {
-      if (!op.main) continue;
-      const prob = probOf(J, op);
-      if (!best || prob > best.prob) best = { id: op.id, short: g.short, pickLabel: op.label, prob };
+      if (!PICK_RE.test(op.id)) continue;
+      const prob = probOf(J, op), c = { id: op.id, short: g.short || PICK_SHORT[g.key] || g.label, pickLabel: op.label, prob };
+      if (!fallback || prob < fallback.prob) fallback = c;
+      if (prob <= PICK_CAP && (!best || prob > best.prob)) best = c;
     }
   }
+  if (!best) best = fallback;
   best.prob = round3(best.prob);
   best.confidence = confidence(best.prob);
 
@@ -506,6 +557,7 @@ function buildPrediction(formHome, formAway, result, league, xs, cs, ref, ab) {
     const r2 = (x) => Math.round(x * 100) / 100;
     pred.st = { h: [r2(xs.h.f), r2(xs.h.a)], a: [r2(xs.a.f), r2(xs.a.a)], w: r2(xg.xw) };
   }
+  if (mw) pred.mk = { l: [mk.lh, mk.la], w: mw, bk: mk.bk, sig: mk.sig, rm: mk.rmse }; // golos esperados implícitos nas odds e peso usado
   if (counts.C) pred.cx = counts.C;
   if (counts.K) pred.kx = counts.K;
   if (ab) pred.ab = { h: ab.h.map((x) => Math.round(x * 1000) / 1000), a: ab.a.map((x) => Math.round(x * 1000) / 1000), src: ab.src, sig: ab.sig, l0: [Math.round(xg.lh * 1000) / 1000, Math.round(xg.la * 1000) / 1000] }; // l0 = médias antes das ausências (para a aprendizagem)
@@ -655,7 +707,7 @@ function comboSuggest(J0, perBand = 2, X) {
 const API = {
   DEFAULTS, REV, setParams, getParams,
   goalsFrom, sides, isFinished, kickoffTs, formOf, teamRatings, adjustForm, expectedGoals, joint,
-  evaluate, toResult, buildPrediction, rescore, confidence, GROUPS, COUNT_GROUPS, countJoint, comboProb, comboSuggest, nbPmf, cparams, COUNT, applyRef, absence, applyAbs,
+  evaluate, toResult, buildPrediction, marketGoals, rescore, confidence, GROUPS, COUNT_GROUPS, countJoint, comboProb, comboSuggest, nbPmf, cparams, COUNT, applyRef, absence, applyAbs,
 };
 // Node (gerador e testes) e navegador (o site usa o mesmo motor no construtor de aposta)
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
