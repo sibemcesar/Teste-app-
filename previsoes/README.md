@@ -151,3 +151,6 @@ O botão **?** no topo abre uma folha com o significado de cada termo (chance, o
 
 ## Resumo do dia
 No separador de hoje aparece "Hoje: X de Y dicas certas" (só dicas registadas antes do jogo) e quantos jogos ainda faltam; nos dias passados mantém-se o resumo anterior. Cada jogo terminado mostra ✔ acertou / ✖ falhou.
+
+## Construtor de aposta: mais mercados e sugestões variadas
+Novos mercados: **2.ª parte** (total de golos, quem ganha a 2.ª parte), ambas marcam por parte e equipa que marca nas duas partes. O construtor passou a usar todos os mercados do motor, também nos jogos antigos. As sugestões já não repetem sempre as mesmas: a escolha castiga famílias e seleções já usadas, e há grupos próprios ("Com a 2.ª parte", "Com a 1.ª parte", "Golos de cada equipa", "Escanteios e cartões") além dos três níveis de risco, agora com mais linhas (por exemplo 0,5 a 4,5 golos) e mercados como golos pares/ímpares e número exato de golos.

@@ -159,15 +159,28 @@ console.log('\n' + n + ' testes passaram');
   const ms = Date.now() - t0;
   assert.ok(sug.length >= 3, 'há sugestões: ' + sug.length);
   assert.ok(ms < 1500, 'rápido o suficiente para o telemóvel: ' + ms + ' ms');
-  const fam = (id) => ({ '1x2': 'res', dc: 'res', mg: 'res', wtn: 'res', cs0: 'res', ou: 'ou', btts: 'btts', th: 'th', ta: 'ta', h1: 'h1', hou: 'hou', half: 'half' }[id.split(':')[0]]);
+  const fam = (id) => ({ '1x2': 'res', dc: 'res', mg: 'res', wtn: 'res', cs0: 'res', ou: 'ou', btts: 'btts', th: 'th', ta: 'ta', h1: 'h1', hou: 'hou', half: 'half', h2ou: 'h2ou', h2: 'h2', hb1: 'hb', hb2: 'hb', hbh: 'hbo', hba: 'hbo', par: 'par', tg: 'tg' }[id.split(':')[0]]);
   assert.ok(sug.every((s) => new Set(s.ids.map(fam)).size === s.ids.length), 'no máximo uma seleção por família');
   assert.ok(sug.every((s) => near(s.prob, E.comboProb(J, s.ids), 1e-4)), 'consistente com o cálculo direto');
   assert.ok(sug.every((s) => s.prob > s.indep * 1.05 - 1e-9), 'só seleções que se reforçam');
-  const bands = { safe: [0.5, 0.8], mid: [0.28, 0.5], bold: [0.12, 0.28] };
+  const bands = { safe: [0.5, 0.8], mid: [0.28, 0.5], bold: [0.12, 0.28], h2: [0.15, 0.75], h1: [0.15, 0.75], team: [0.15, 0.75], cnt: [0.2, 0.7] };
   assert.ok(sug.every((s) => s.prob >= bands[s.band][0] && s.prob < bands[s.band][1]), 'cada sugestão dentro do seu nível');
   assert.ok(!sug.some((s) => s.ids.includes('ou:o1.5') && s.ids.includes('ou:o2.5')), 'sem redundâncias');
   const usedMarkets = new Set(sug.flatMap((s) => s.ids.map((i) => i.split(':')[0])));
   assert.ok(usedMarkets.size >= 4, 'usa vários mercados: ' + [...usedMarkets].join(','));
+  // 2.ª parte e variedade: aparecem mercados da 2.ª parte e nenhuma família domina
+  assert.ok(sug.some((s2) => s2.ids.some((i) => /^(h2ou|h2|hb2|hbh|hba):/.test(i))), 'há sugestões com a 2.ª parte');
+  const fcount = {}; sug.forEach((s2) => s2.ids.forEach((i) => { const k = i.split(':')[0]; fcount[k] = (fcount[k] || 0) + 1; }));
+  assert.ok(Math.max(...Object.values(fcount)) <= Math.ceil(sug.length * 0.5), 'nenhum mercado domina: ' + JSON.stringify(fcount));
+  assert.ok(Object.keys(fcount).length >= 8, 'muitos mercados diferentes: ' + Object.keys(fcount).length);
+  {
+    const r = E.toResult({ home: 3, away: 1 }, { home: 1, away: 1 });
+    assert.strictEqual(E.evaluate('h2ou:o1.5', r), true); assert.strictEqual(E.evaluate('h2:1', r), true); // 2.ª parte 2-0
+    assert.strictEqual(E.evaluate('hb2:Y', r), false); assert.strictEqual(E.evaluate('hbh:Y', r), true); assert.strictEqual(E.evaluate('hb1:Y', r), true);
+    assert.strictEqual(E.evaluate('h2ou:o0.5', E.toResult({ home: 1, away: 0 })), null, 'sem intervalo: null');
+    const sum = (k) => E.GROUPS.find((g) => g.key === k).options.reduce((a, o) => a + E.comboProb(J, [o.id]), 0);
+    assert.ok(near(sum('h2x2'), 1, 1e-6), 'a 2.ª parte soma 1');
+  }
   const pr = E.buildPrediction(strong, weak, null, 'L');
   assert.ok(typeof pr.sh === 'number' && pr.sh > 0, 'a previsão guarda a divisão por partes');
   console.log('ok - construtor de aposta: correlação, incompatíveis, implicações, sugestões');

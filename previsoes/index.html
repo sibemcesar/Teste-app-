@@ -393,9 +393,23 @@
     }
     return xCache[mid];
   }
-  function optInfo(p, id) {
-    for (var i = 0; i < p.groups.length; i++) for (var j = 0; j < p.groups[i].options.length; j++) {
-      var o = p.groups[i].options[j]; if (o.id === id) return { label: p.groups[i].label + ': ' + o.label, prob: o.prob };
+  var gCache = {};
+  function bbGroups(mid) { // mercados do motor, com a chance de cada opção calculada a partir dos golos/escanteios/cartões do jogo
+    if (!gCache[mid]) {
+      var E = window.Engine, J = bbJoint(mid), X = bbX(mid), out = [];
+      E.GROUPS.concat(E.COUNT_GROUPS).forEach(function (g) {
+        if (g.key === 'dnb' || (g.space && !X[g.space])) return;
+        out.push({ key: g.key, label: g.label, options: g.options.map(function (o) { return { id: o.id, label: o.label, prob: E.comboProb(J, [o.id], X) }; }) });
+      });
+      var p = byId[mid].p, cs = p.groups.filter(function (g) { return g.key === 'cs'; })[0]; if (cs) out.splice(out.map(function (g) { return g.key; }).indexOf('tg'), 0, cs);
+      gCache[mid] = out;
+    }
+    return gCache[mid];
+  }
+  function optInfo(mid, id) {
+    var G = bbGroups(mid);
+    for (var i = 0; i < G.length; i++) for (var j = 0; j < G[i].options.length; j++) {
+      var o = G[i].options[j]; if (o.id === id) return { label: G[i].label + ': ' + o.label, prob: o.prob };
     }
     return { label: id, prob: null };
   }
@@ -413,19 +427,19 @@
         '<button data-act="use" data-i="' + i + '">Usar</button></div>';
     });
     h += '<div class="bbh">Monta a tua combinação (até ' + BB_MAX + ' seleções)</div><select class="bbsel" data-act="grp">' +
-      p.groups.filter(function (g) { return g.key !== 'cs' && g.key !== 'dnb' && g.key !== 'old'; }).map(function (g) {
+      bbGroups(mid).filter(function (g) { return g.key !== 'cs'; }).map(function (g) {
         return '<option value="' + esc(g.key) + '"' + (g.key === st.grp ? ' selected' : '') + '>' + esc(nm(m, g.label)) + '</option>'; }).join('') + '</select>';
-    var grp = p.groups.filter(function (g) { return g.key === st.grp; })[0] || p.groups[0];
+    var grp = bbGroups(mid).filter(function (g) { return g.key === st.grp; })[0] || bbGroups(mid)[0];
     h += '<div class="bbc">' + grp.options.map(function (o) {
       return '<button data-act="tog" data-id="' + esc(o.id) + '" class="' + (st.sel.indexOf(o.id) >= 0 ? 'on' : '') + '">' + esc(o.label) + '<i>' + pct(o.prob) + '</i></button>'; }).join('') + '</div>';
     if (st.sel.length) {
       h += '<div class="bbh">Seleções escolhidas</div><div class="bbc">' + st.sel.map(function (id) {
-        return '<button data-act="rm" data-id="' + esc(id) + '" class="on">' + esc(nm(m, optInfo(p, id).label)) + ' ✕</button>'; }).join('') + '</div>';
+        return '<button data-act="rm" data-id="' + esc(id) + '" class="on">' + esc(nm(m, optInfo(mid, id).label)) + ' ✕</button>'; }).join('') + '</div>';
     }
     if (st.sel.length < 2) {
       h += '<div class="bbr"><p style="margin:0">Escolhe 2 ou mais seleções, de um ou de vários mercados, para ver a probabilidade de acontecerem todas no mesmo jogo.</p></div>';
     } else {
-      var c = E.comboProb(J, st.sel, bbX(mid)), indep = st.sel.reduce(function (a, id) { var i = optInfo(p, id); return a * (i.prob == null ? 1 : i.prob); }, 1);
+      var c = E.comboProb(J, st.sel, bbX(mid)), indep = st.sel.reduce(function (a, id) { var i = optInfo(mid, id); return a * (i.prob == null ? 1 : i.prob); }, 1);
       h += '<div class="bbr">' + (c < 0.0005
         ? '<div class="big">≈ 0%</div><p>Combinação impossível ou quase impossível (há seleções que se excluem).</p>'
         : '<div class="big">' + pct(c) + ' <small style="font-size:13px;color:var(--mut)">odd justa ' + oddOf(c) + '</small></div>' +
@@ -449,7 +463,7 @@
     else if (act === 'rm') st.sel = st.sel.filter(function (x) { return x !== b.dataset.id; });
     else if (act === 'slip') {
       var bm = byId[mid].m, bp = byId[mid].p;
-      slipSet(bm, st.sel.map(function (id) { return nm(bm, optInfo(bp, id).label); }).join(' + '), window.Engine.comboProb(bbJoint(mid), st.sel, bbX(mid)));
+      slipSet(bm, st.sel.map(function (id) { return nm(bm, optInfo(mid, id).label); }).join(' + '), window.Engine.comboProb(bbJoint(mid), st.sel, bbX(mid)));
       toast('Adicionado ao boletim'); return;
     }
     else return;

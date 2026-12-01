@@ -280,6 +280,23 @@ add('half', 'Parte com mais golos', [
   o('half:2', '2.ª parte', (f) => f.h1 + f.a1 < f.h + f.a - f.h1 - f.a1, { ht: true }),
 ]);
 
+// 2.ª parte (golos depois do intervalo = final - 1.ª parte)
+const g2 = (f) => f.h + f.a - f.h1 - f.a1;
+overUnder('h2ou', '2.ª parte: total de golos', g2, [0.5, 1.5, 2.5], { ht: true });
+add('h2x2', '2.ª parte: quem ganha a 2.ª parte', [
+  o('h2:1', 'Casa ganha a 2.ª parte', (f) => f.h - f.h1 > f.a - f.a1, { ht: true }),
+  o('h2:X', 'Empate na 2.ª parte', (f) => f.h - f.h1 === f.a - f.a1, { ht: true }),
+  o('h2:2', 'Fora ganha a 2.ª parte', (f) => f.h - f.h1 < f.a - f.a1, { ht: true }),
+]);
+add('hbtts', 'Ambas marcam por parte', [
+  o('hb1:Y', 'Ambas marcam na 1.ª parte', (f) => f.h1 > 0 && f.a1 > 0, { ht: true }),
+  o('hb2:Y', 'Ambas marcam na 2.ª parte', (f) => f.h - f.h1 > 0 && f.a - f.a1 > 0, { ht: true }),
+]);
+add('hboth', 'Equipa marca nas duas partes', [
+  o('hbh:Y', 'Casa marca nas duas partes', (f) => f.h1 > 0 && f.h - f.h1 > 0, { ht: true }),
+  o('hba:Y', 'Fora marca nas duas partes', (f) => f.a1 > 0 && f.a - f.a1 > 0, { ht: true }),
+]);
+
 const htft = [];
 for (const c1 of ['1', 'X', '2']) {
   for (const c2 of ['1', 'X', '2']) {
@@ -534,9 +551,10 @@ function comboProb(J, ids, X) {
 // que as seleções se reforçam (probabilidade conjunta acima do produto das separadas) e sem redundâncias (uma seleção
 // que já implica a outra). Em cada nível escolhe as que mais se reforçam, evitando repetir sempre as mesmas seleções.
 const FAMILY = { '1x2': 'res', dc: 'res', margin: 'res', wtn: 'res', ou: 'ou', btts: 'btts', th: 'th', ta: 'ta', h1x2: 'h1', hou: 'hou', half: 'half',
+  h2ou: 'h2ou', h2x2: 'h2', hbtts: 'hb', hboth: 'hbo', par: 'par', tg: 'tg',
   ck: 'ck', cth: 'cth', cta: 'cta', c1: 'c1', kt: 'kt', kth: 'kth', kta: 'kta', k1: 'k1' };
-const LINES = { ou: /:(o|u)(1\.5|2\.5|3\.5)$/, th: /:(o|u)(0\.5|1\.5)$/, ta: /:(o|u)(0\.5|1\.5)$/, hou: /:(o|u)(0\.5|1\.5)$/,
-  ck: /:(o|u)(8\.5|9\.5|10\.5)$/, cth: /:(o|u)(3\.5|4\.5|5\.5)$/, cta: /:(o|u)(3\.5|4\.5|5\.5)$/, kt: /:(o|u)(3\.5|4\.5)$/, kth: /:(o|u)(0\.5|1\.5)$/, kta: /:(o|u)(0\.5|1\.5)$/ };
+const LINES = { ou: /:(o|u)(0\.5|1\.5|2\.5|3\.5|4\.5)$/, h2ou: /:(o|u)(0\.5|1\.5|2\.5)$/, tg: /:(1|2|3)$/, th: /:(o|u)(0\.5|1\.5)$/, ta: /:(o|u)(0\.5|1\.5)$/, hou: /:(o|u)(0\.5|1\.5)$/,
+  ck: /:(o|u)(7\.5|8\.5|9\.5|10\.5|11\.5)$/, cth: /:(o|u)(3\.5|4\.5|5\.5)$/, cta: /:(o|u)(3\.5|4\.5|5\.5)$/, kt: /:(o|u)(3\.5|4\.5)$/, kth: /:(o|u)(0\.5|1\.5)$/, kta: /:(o|u)(0\.5|1\.5)$/ };
 const BANDS = [
   { key: 'safe', label: 'Mais segura', lo: 0.5, hi: 0.8 },
   { key: 'mid', label: 'Equilibrada', lo: 0.28, hi: 0.5 },
@@ -582,7 +600,7 @@ function comboSuggest(J0, perBand = 2, X) {
       for (let i = 0; i < JJ.length; i++) if (chosen[a].mask[i] && chosen[b].mask[i]) both += JJ[i].p;
       if (both >= 0.985 * Math.min(chosen[a].pr, chosen[b].pr)) return; // par redundante
     }
-    all.push({ ids: chosen.map((x) => x.id), labels: chosen.map((x) => x.label), prob: c, indep, lift: c / indep, onlyCounts: chosen.every((x) => x.sp !== 'G') });
+    all.push({ ids: chosen.map((x) => x.id), labels: chosen.map((x) => x.label), prob: c, indep, lift: c / indep, onlyCounts: chosen.every((x) => x.sp !== 'G'), anyCounts: chosen.some((x) => x.sp !== 'G') });
   };
   for (let i = 0; i < cands.length; i++) for (let j = i + 1; j < cands.length; j++) {
     if (cands[i].fam === cands[j].fam) continue;
@@ -592,29 +610,45 @@ function comboSuggest(J0, perBand = 2, X) {
       consider([cands[i], cands[j], cands[k]]);
     }
   }
-  all.sort((a, b) => b.lift - a.lift || b.prob - a.prob); // as que mais se reforçam primeiro
-  const used = new Map(), out = [];
-  for (const band of BANDS) {
-    let n = 0;
-    for (const c of all) {
-      if (n >= perBand) break;
-      if (c.prob < band.lo || c.prob >= band.hi) continue;
-      if (c.ids.some((id) => (used.get(id) || 0) >= 2)) continue; // variedade: nenhuma seleção em mais de 2 sugestões
-      c.ids.forEach((id) => used.set(id, (used.get(id) || 0) + 1));
-      out.push({ band: band.key, bandLabel: band.label, ...c });
-      n++;
+  // Escolha com variedade: em cada passo leva a combinação que mais se reforça, mas castiga as famílias e as seleções
+  // que já apareceram (assim não saem sempre as mesmas, nem só 1.ª parte), e uma mesma seleção entra em poucas sugestões.
+  const HALF = new Set(['h1', 'hou', 'half', 'h2ou', 'h2', 'hb', 'hbo']), SECOND = new Set(['h2ou', 'h2', 'hb2', 'hbo']);
+  const PFX = {};
+  for (const g of [...GROUPS, ...COUNT_GROUPS]) for (const op of g.options) PFX[op.id.split(':')[0]] = FAMILY[g.key] || g.key;
+  const famOf = (id) => PFX[id.split(':')[0]] || id.split(':')[0];
+  const famUse = new Map(), used = new Map(), out = [], taken = new Set();
+  const key = (c) => c.ids.join('|');
+  const score = (c) => {
+    let pen = 1;
+    for (const id of c.ids) pen += 0.7 * (famUse.get(famOf(id)) || 0) + 0.5 * (used.get(id) || 0);
+    return c.lift / pen;
+  };
+  const take = (c, band, bandLabel) => {
+    taken.add(key(c));
+    c.ids.forEach((id) => { used.set(id, (used.get(id) || 0) + 1); const f = famOf(id); famUse.set(f, (famUse.get(f) || 0) + 1); });
+    out.push({ band, bandLabel, ...c });
+  };
+  const pick = (n, band, bandLabel, ok) => {
+    for (let k = 0; k < n; k++) {
+      let best = null, bs = -1;
+      for (const c of all) {
+        if (taken.has(key(c)) || !ok(c)) continue;
+        if (c.ids.some((id) => (used.get(id) || 0) >= 2)) continue;
+        const sc = score(c);
+        if (sc > bs) { bs = sc; best = c; }
+      }
+      if (!best) break;
+      take(best, band, bandLabel);
     }
-  }
-  // grupo à parte: só escanteios e cartões
-  let n = 0;
-  for (const c of all) {
-    if (n >= perBand) break;
-    if (!c.onlyCounts || c.ids.length !== 2 || c.prob < 0.2 || c.prob >= 0.7) continue;
-    if (c.ids.some((id) => (used.get(id) || 0) >= 2)) continue;
-    c.ids.forEach((id) => used.set(id, (used.get(id) || 0) + 1));
-    out.push({ band: 'cnt', bandLabel: 'Escanteios e cartões', ...c });
-    n++;
-  }
+  };
+  const has = (c, set) => c.ids.some((id) => set.has(famOf(id)));
+  const secondHalf = (c) => c.ids.some((id) => /^(h2ou|h2|hb2|hbh|hba):/.test(id));
+  for (const band of BANDS) pick(perBand, band.key, band.label, (c) => c.prob >= band.lo && c.prob < band.hi);
+  // grupos temáticos: a 2.ª parte, a 1.ª parte, golos por equipa, escanteios e cartões
+  pick(2, 'h2', 'Com a 2.ª parte', (c) => !c.anyCounts && secondHalf(c) && c.prob >= 0.15 && c.prob < 0.75);
+  pick(1, 'h1', 'Com a 1.ª parte', (c) => !c.anyCounts && c.ids.some((id) => /^(hou|h1):/.test(id)) && !has(c, SECOND) && c.prob >= 0.15 && c.prob < 0.75);
+  pick(2, 'team', 'Golos de cada equipa', (c) => !c.anyCounts && c.ids.some((id) => /^(th|ta|wtn|cs0|hbh|hba):/.test(id)) && c.prob >= 0.15 && c.prob < 0.75);
+  pick(perBand, 'cnt', 'Escanteios e cartões', (c) => c.onlyCounts && c.ids.length === 2 && c.prob >= 0.2 && c.prob < 0.7);
   return out;
 }
 
