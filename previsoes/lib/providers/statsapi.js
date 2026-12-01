@@ -191,7 +191,10 @@ async function teamXg(teamId, seasonId) {
 // Contexto do jogo: plantéis (valor de mercado), lesões/suspensões e onze inicial. Um pedido por equipa/jogo, em cache (data/contexto.json).
 const ctx = { sq: new Map(), inj: new Map(), lu: new Map() };
 let ctxDirty = false;
-const bud = { sq: Number(process.env.SQUAD_BUDGET) || 40, inj: Number(process.env.INJURY_BUDGET) || 60, lu: process.env.LINEUPS === '0' ? 0 : Number(process.env.LINEUP_BUDGET) || 40 }; // onze confirmado: ligado (LINEUPS=0 desliga)
+// MODO=resultados: execução leve (só marcadores e ✔/✖ de ontem e hoje): sem plantéis, lesões, onze, árbitro, classificações nem odds novas
+const LIGHT = process.env.MODO === 'resultados';
+const B = (name, def) => (LIGHT ? 0 : Number(process.env[name]) || def);
+const bud = { sq: B('SQUAD_BUDGET', 40), inj: B('INJURY_BUDGET', 60), lu: process.env.LINEUPS === '0' ? 0 : B('LINEUP_BUDGET', 40) }; // onze confirmado: ligado (LINEUPS=0 desliga)
 const SQ_TTL = 7 * 86400000, INJ_TTL = 24 * 3600000, LU_TTL = 20 * 60000;
 const loadCtxCache = (obj) => { for (const k of ['sq', 'inj', 'lu']) for (const [id, v] of Object.entries((obj && obj[k]) || {})) ctx[k].set(id, v); };
 const dumpCtxCache = () => {
@@ -267,7 +270,7 @@ async function lineup(matchId) {
 // Árbitro de cada jogo por acontecer (um pedido por jogo, em cache: data/arbitros.json). Serve para os cartões e para mostrar no app.
 const REF_TTL_FOUND = 24 * 3600 * 1000, REF_TTL_NONE = 6 * 3600 * 1000; // o árbitro costuma ser nomeado perto do jogo
 const refCache = new Map(); // match id → { t, r } ou { t, none }
-let refDirty = false, refBudget = Number(process.env.REFEREE_BUDGET) || 40;
+let refDirty = false, refBudget = B('REFEREE_BUDGET', 40);
 const loadRefereeCache = (obj) => { for (const [k, v] of Object.entries(obj || {})) refCache.set(k, v); };
 const dumpRefereeCache = () => {
   if (!refDirty) return null;
@@ -300,7 +303,7 @@ async function referee(matchId) {
 // Classificação de cada liga (um pedido por liga, em cache de 12 h, também entre execuções: data/classificacoes.json)
 const ST_TTL = 24 * 3600 * 1000;
 const stCache = new Map(); // competition_id → { t, sid, name, rows }
-let stDirty = false, stBudget = Number(process.env.STANDINGS_BUDGET) || 40;
+let stDirty = false, stBudget = B('STANDINGS_BUDGET', 40);
 const loadStandingsCache = (obj) => { for (const [k, v] of Object.entries(obj || {})) stCache.set(k, v); };
 const dumpStandingsCache = () => {
   if (!stDirty) return null;
@@ -329,7 +332,7 @@ async function standings(cid, sid, name) {
 // Só serve para comparar com a odd justa do modelo: não altera as previsões.
 const ODDS_TTL = (Number(process.env.ODDS_TTL_HOURS) || 8) * 3600 * 1000;
 const oddsCache = new Map(); // id → { t, o } ou { t, none: true }
-let oddsDirty = false, oddsBudget = Number(process.env.ODDS_BUDGET) || 50; // pedidos de odds por execução
+let oddsDirty = false, oddsBudget = B('ODDS_BUDGET', 50); // pedidos de odds por execução
 const loadOddsCache = (obj) => { for (const [k, v] of Object.entries(obj || {})) oddsCache.set(k, v); };
 const dumpOddsCache = () => {
   if (!oddsDirty) return null;
@@ -394,7 +397,7 @@ let oddsLogged = false;
 const NONE_TTL = 3 * 86400000; // "sem estatísticas" volta a ser tentado ao fim de 3 dias (às vezes chegam depois)
 const msCache = new Map();
 let msDirty = false;
-let msBudget = Number(process.env.STATS_BUDGET) || 400; // pedidos de estatísticas por execução
+let msBudget = LIGHT ? 60 : Number(process.env.STATS_BUDGET) || 400; // pedidos de estatísticas por execução
 const loadStatsCache = (obj) => { for (const [k, v] of Object.entries(obj || {})) msCache.set(k, v); };
 const dumpStatsCache = () => {
   if (!msDirty) return null;

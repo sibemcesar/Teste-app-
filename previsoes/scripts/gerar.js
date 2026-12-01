@@ -83,7 +83,9 @@ async function main() {
   const reqs = () => (prov && prov.requestsUsed ? prov.requestsUsed() : 0);
   const startReqs = reqs();
   let backStart = null;
-  for (let i = -2; i <= 7 + backDays; i++) {
+  const LIGHT = process.env.MODO === 'resultados'; // execução leve: só ontem e hoje (marcadores, ✔/✖, resumo e desempenho)
+  if (LIGHT) console.log('Modo leve: só resultados de ontem e de hoje.');
+  for (let i = LIGHT ? 0 : -2; i <= (LIGHT ? 1 : 7 + backDays); i++) {
     const q = prov && prov.quotaInfo && prov.quotaInfo();
     if (q && q.limit && q.remaining < 0.1 * q.limit && i > 0) { if (i === 1) console.warn('Quota mensal quase no fim (' + q.remaining + '): só hoje e os dias seguintes.'); continue; }
     const date = iso(now - i * DAY);
@@ -115,7 +117,7 @@ async function main() {
   if (prov) {
     const sdump = prov.dumpStatsCache();
     if (sdump && JSON.stringify(sdump) !== JSON.stringify(readJson(stFile))) fs.writeFileSync(stFile, JSON.stringify(sdump) + '\n');
-    if (prov.standings) {
+    if (prov.standings && !LIGHT) {
       const q0 = prov.quotaInfo();
       if (!(q0 && q0.limit && q0.remaining < 0.4 * q0.limit)) {
         try { for (const [cid, v] of leaguesSeen) await prov.standings(cid, v.sid, v.name); } catch (e) { console.warn('classificações:', e.message); }
