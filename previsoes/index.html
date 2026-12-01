@@ -60,6 +60,10 @@
   .fbtn[aria-expanded="true"]{border-color:var(--acc)}
   .fn{background:var(--acc);color:#0b0d12;border-radius:999px;font-size:11px;min-width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center}
   .fn[hidden]{display:none}
+  .lcf{display:flex;gap:6px;align-items:center;margin:0 0 8px;font-size:12px;color:var(--mut)}
+  .lc{background:var(--card);border:1px solid var(--line);color:var(--tx);font:inherit;font-size:12px;padding:3px 10px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;opacity:.45}
+  .lc.on{opacity:1;border-color:var(--acc)}
+  .lc .dot{margin-right:5px}
   .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
   .hq{width:34px;padding:0;text-align:center;margin-left:6px}
   [data-help]{cursor:help}
@@ -721,11 +725,21 @@
   }
 
   // botão "Filtros": mostra quantos filtros estão ativos e, com o painel fechado, quais
+  var LCONF = {}; // filtro por cor dentro de cada liga (por nome); omitido = todas ligadas
   var CONF = { 'c-alta': true, 'c-media': true, 'c-baixa': true }; // filtro por confiança: todas ligadas por padrão
   function confOf(m) {
     var p = norm(m.prediction); if (!p) return null;
     var b = p.best; if (safeOn && !m.finished) { var sp = safePick(p); if (sp) b = sp; }
     return cClass(b.confidence);
+  }
+  // botões de cor dentro de cada liga com vários jogos: mostram quantos jogos há de cada cor e deixam esconder as outras
+  function lcStrip(g) {
+    if (g.special || !g.all || g.all.length < 2) return '';
+    var cnt = { 'c-alta': 0, 'c-media': 0, 'c-baixa': 0 }, lc = LCONF[g.n] || {}, nm2 = { 'c-alta': 'verde', 'c-media': 'amarelo', 'c-baixa': 'vermelho' }, col = { 'c-alta': 'var(--ok)', 'c-media': 'var(--warn)', 'c-baixa': 'var(--bad)' };
+    g.all.forEach(function (m) { var c = confOf(m); if (c) cnt[c]++; });
+    return '<div class="lcf">' + ['c-alta', 'c-media', 'c-baixa'].map(function (k) {
+      return '<button type="button" class="lc' + (lc[k] === false ? '' : ' on') + '" data-lg="' + esc(g.n) + '" data-lc="' + k + '" aria-label="Mostrar ' + nm2[k] + '"><i class="dot" style="background:' + col[k] + '"></i>' + cnt[k] + '</button>';
+    }).join('') + '</div>';
   }
   function markFilters() {
     var act = [];
@@ -949,12 +963,17 @@
         var ua = byLeague[a].some(function (m) { return !m.finished; }), ub = byLeague[b].some(function (m) { return !m.finished; });
         return (FAV.l[a] ? 0 : 1) - (FAV.l[b] ? 0 : 1) || (ua ? 0 : 1) - (ub ? 0 : 1) || a.localeCompare(b, 'pt');
       });
-      var groups = (favM.length ? [{ n: '⭐ Os meus jogos', ms: favM.sort(order), special: true }] : []).concat(names.map(function (n) { return { n: n, ms: byLeague[n].sort(order), cc: ccOf[n] }; }));
+      var CN = ['c-alta', 'c-media', 'c-baixa'];
+      var groups = (favM.length ? [{ n: '⭐ Os meus jogos', ms: favM.sort(order), special: true }] : []).concat(names.map(function (n) {
+        var all = byLeague[n].sort(order), lc = LCONF[n], ms = all;
+        if (lc && !(lc['c-alta'] && lc['c-media'] && lc['c-baixa'])) ms = all.filter(function (m) { var c = confOf(m); return c && lc[c]; });
+        return { n: n, ms: ms, all: all, cc: ccOf[n] };
+      }));
       var nav = groups.length > 1 ? '<div class="lnav">' + groups.map(function (g, i) {
         return '<a href="#lg' + i + '">' + (g.cc && flag(g.cc) ? flag(g.cc) + ' ' : '') + esc(g.n) + ' <i>' + g.ms.length + '</i></a>'; }).join('') + '</div>' : '';
       $('#view').innerHTML = html + nav + groups.map(function (g, i) {
         var ms = g.ms;
-        return '<details class="lg" id="lg' + i + '" open><summary class="lgh"><span>' + (g.cc && flag(g.cc) ? flag(g.cc) + ' ' : '') + esc(g.n) + (g.special || past ? '' : ' ' + star(FAV.l[g.n], 'data-favl', g.n)) + '</span><i>' + ms.length + (ms.length === 1 ? ' jogo' : ' jogos') + '</i></summary>' + (past || g.special ? '' : stBox(ms)) + ms.map(card).join('') + '</details>';
+        return '<details class="lg" id="lg' + i + '" open><summary class="lgh"><span>' + (g.cc && flag(g.cc) ? flag(g.cc) + ' ' : '') + esc(g.n) + (g.special || past ? '' : ' ' + star(FAV.l[g.n], 'data-favl', g.n)) + '</span><i>' + ms.length + (ms.length === 1 ? ' jogo' : ' jogos') + '</i></summary>' + lcStrip(g) + (past || g.special ? '' : stBox(ms)) + (ms.length ? ms.map(card).join('') : '<div class="empty" style="padding:10px">Nenhum jogo com as cores escolhidas.</div>') + '</details>';
       }).join('');
     }
   }
@@ -982,6 +1001,12 @@
     return Promise.resolve(fallback());
   }
   $('#view').addEventListener('click', function (ev) {
+    var lb = ev.target.closest && ev.target.closest('[data-lc]');
+    if (lb) {
+      var ln = lb.getAttribute('data-lg'), lk = lb.getAttribute('data-lc'), st = LCONF[ln] || (LCONF[ln] = { 'c-alta': true, 'c-media': true, 'c-baixa': true });
+      if (st[lk] && !st['c-alta'] + !st['c-media'] + !st['c-baixa'] >= 2) { toast('Deixa pelo menos uma cor ligada'); return; }
+      st[lk] = !st[lk]; render(); return;
+    }
     var t0 = ev.target.closest && ev.target.closest('[data-favl],[data-favt],[data-share],[data-slip]');
     if (t0) {
       ev.preventDefault();

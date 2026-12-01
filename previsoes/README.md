@@ -162,3 +162,5 @@ A **dica principal** deixou de escolher só entre 1X2, ambas marcam e mais/menos
 
 ## Filtro por cor da confiança
 Em **Filtros**, os botões Verde, Amarelo e Vermelho (confiança alta, média e baixa da dica; com o Modo seguro ligado conta a dica do Modo seguro) escondem ou mostram jogos em todas as ligas. Estão todos ligados por padrão e fica sempre pelo menos um ligado.
+
+Cada liga com 2 ou mais jogos tem também a sua própria fila de cores (círculos verde, amarelo e vermelho com o número de jogos de cada cor), para esconder ou mostrar jogos só nessa liga. Conta junto com o filtro geral de Filtros e fica sempre pelo menos uma cor ligada.
