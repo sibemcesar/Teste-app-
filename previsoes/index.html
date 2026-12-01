@@ -60,6 +60,7 @@
   .fbtn[aria-expanded="true"]{border-color:var(--acc)}
   .fn{background:var(--acc);color:#0b0d12;border-radius:999px;font-size:11px;min-width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center}
   .fn[hidden]{display:none}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
   .hq{width:34px;padding:0;text-align:center;margin-left:6px}
   [data-help]{cursor:help}
   .welcome{background:var(--card);border:1px solid var(--acc);border-radius:12px;padding:12px 14px;margin:0 0 12px;font-size:13px;line-height:1.45}
@@ -209,6 +210,12 @@
     <div class="fpanel" id="fpanel" hidden>
       <div class="fl">Jogos que começam daqui a…</div>
       <div class="wins" id="wins" role="group" aria-label="Filtrar por hora"></div>
+      <div class="fl">Confiança da dica (cor)</div>
+      <div class="wins cfl" id="cfl" role="group" aria-label="Filtrar por confiança">
+        <button type="button" class="wbtn on" data-c="c-alta"><i class="dot" style="background:var(--ok)"></i>Verde</button>
+        <button type="button" class="wbtn on" data-c="c-media"><i class="dot" style="background:var(--warn)"></i>Amarelo</button>
+        <button type="button" class="wbtn on" data-c="c-baixa"><i class="dot" style="background:var(--bad)"></i>Vermelho</button>
+      </div>
       <div class="fl">Dicas</div>
       <button type="button" class="safebtn" id="safeBtn">Modo seguro</button><div id="safe" class="note" hidden>Cada jogo mostra a opção mais fácil de acontecer (a chance já é corrigida pelo histórico). É mais segura, mas paga menos.</div>
     </div></div>
@@ -714,10 +721,18 @@
   }
 
   // botão "Filtros": mostra quantos filtros estão ativos e, com o painel fechado, quais
+  var CONF = { 'c-alta': true, 'c-media': true, 'c-baixa': true }; // filtro por confiança: todas ligadas por padrão
+  function confOf(m) {
+    var p = norm(m.prediction); if (!p) return null;
+    var b = p.best; if (safeOn && !m.finished) { var sp = safePick(p); if (sp) b = sp; }
+    return cClass(b.confidence);
+  }
   function markFilters() {
     var act = [];
     if (win > 0) act.push('Em ' + win + 'h');
     if (safeOn) act.push('Modo seguro');
+    var cn = Object.keys(CONF).filter(function (k) { return CONF[k]; }), cname = { 'c-alta': 'verde', 'c-media': 'amarelo', 'c-baixa': 'vermelho' };
+    if (cn.length < 3) act.push('Cor: ' + cn.map(function (k) { return cname[k]; }).join('+'));
     var open = !$('#fpanel').hidden;
     $('#fn').hidden = !act.length; $('#fn').textContent = act.length;
     $('#fsum').hidden = open || !act.length; $('#fsum').textContent = act.length ? 'Filtros ativos: ' + act.join(' · ') : '';
@@ -894,6 +909,11 @@
           : d.win ? 'Nenhum jogo começa nas próximas ' + d.win + (d.win === 1 ? ' hora' : ' horas') + '. Tenta uma janela maior.' : 'Sem jogos neste dia nas ligas disponíveis.') + '</div>';
         $('#view').innerHTML = html; return;
       }
+      if (!CONF['c-alta'] || !CONF['c-media'] || !CONF['c-baixa']) {
+        var tot = d.matches.length;
+        d = { win: d.win, matches: d.matches.filter(function (m) { var c = confOf(m); return c && CONF[c]; }) };
+        if (!d.matches.length) { $('#view').innerHTML = html + '<div class="empty" style="padding:22px 10px">Nenhum jogo com a confiança escolhida (' + tot + ' jogos neste dia). Muda a cor em <b>Filtros</b>.</div>'; return; }
+      }
       var q = past ? '' : plain($('#q').value);
       if (q) {
         var all = d.matches.length;
@@ -974,6 +994,12 @@
     var el = ev.target.closest && ev.target.closest('.cp'); if (!el) return;
     var t = el.getAttribute('data-copy');
     copyText(t).then(function (ok) { toast(ok ? 'Copiado: ' + t : 'Não foi possível copiar'); });
+  });
+  $('#cfl').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-c]'); if (!b) return;
+    var k = b.getAttribute('data-c'), on = Object.keys(CONF).filter(function (x) { return CONF[x]; });
+    if (CONF[k] && on.length === 1) { toast('Deixa pelo menos uma cor ligada'); return; }
+    CONF[k] = !CONF[k]; b.classList.toggle('on', CONF[k]); markFilters(); render();
   });
   $('#help').addEventListener('click', function () { helpOpen(''); });
   document.addEventListener('click', function (e) {
