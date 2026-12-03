@@ -1461,6 +1461,70 @@ if('serviceWorker' in navigator){
   .alarm-notif-btn.granted{border-color:var(--green);color:var(--green);background:var(--green-soft)}
   .alarm-notif-btn.granted:hover{background:var(--green);color:#fff}
 </style>
+<!-- movido p/ o head: evita o modal aparecer sem estilo durante o carregamento -->
+<style>
+  .custsort-overlay{position:fixed;inset:0;z-index:1060;background:rgba(0,0,0,.62);display:flex;align-items:flex-end;justify-content:center;opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  .custsort-overlay.open{opacity:1;visibility:visible}
+  .custsort-modal{width:100%;max-width:480px;background:var(--surface);border-radius:26px 26px 0 0;transform:translateY(100%);transition:transform .4s cubic-bezier(.34,1.12,.64,1);display:flex;flex-direction:column;max-height:92vh;overflow:hidden}
+  .custsort-overlay.open .custsort-modal{transform:translateY(0)}
+  .custsort-handle{width:36px;height:4px;background:var(--border2);border-radius:2px;margin:12px auto 0;flex-shrink:0}
+  .custsort-header{padding:16px 20px 12px;border-bottom:1px solid var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:space-between}
+  .custsort-header-left{display:flex;align-items:center;gap:11px}
+  .custsort-header-icon{width:36px;height:36px;border-radius:11px;background:var(--red-soft);display:flex;align-items:center;justify-content:center}
+  .custsort-header-title{font-weight:800;font-size:.95rem;color:var(--text);letter-spacing:.3px}
+  .custsort-header-sub{font-size:.68rem;color:var(--text2);margin-top:1px}
+  .custsort-close{width:30px;height:30px;border-radius:50%;border:none;background:var(--surface2);color:var(--text2);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+  .custsort-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .custsort-body{padding:18px 20px 8px;display:flex;flex-direction:column;gap:16px}
+  .custsort-section-label{font-size:.62rem;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--text2);margin-bottom:7px}
+  /* Number grid */
+  .custsort-grid{display:grid;grid-template-columns:repeat(9,1fr);gap:5px}
+  .custsort-num-btn{aspect-ratio:1;border-radius:8px;border:1.5px solid var(--border2);background:var(--surface2);font-family:'Space Mono',monospace;font-weight:700;font-size:.62rem;color:var(--text2);cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;padding:0;line-height:1}
+  .custsort-num-btn.sel{border-color:var(--red);color:#fff;transform:scale(1.05);box-shadow:0 2px 8px var(--red-glow)}
+  .custsort-num-btn.sel.c1{background:var(--r1gr)}.custsort-num-btn.sel.c2{background:var(--r2gr)}.custsort-num-btn.sel.c3{background:var(--r3gr)}.custsort-num-btn.sel.c4{background:var(--r4gr)}.custsort-num-btn.sel.c5{background:var(--r5gr)}
+  /* Selected preview strip */
+  .custsort-preview{display:flex;flex-wrap:wrap;gap:6px;min-height:38px;align-items:center}
+  .custsort-preview-ball{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Space Mono',monospace;font-weight:700;font-size:.65rem;color:#fff;flex-shrink:0;animation:fadeUp .2s ease both}
+  .custsort-preview-empty{font-size:.72rem;color:var(--text3);font-style:italic}
+  /* Mode pills */
+  .custsort-mode-row{display:flex;gap:7px;flex-wrap:wrap}
+  .custsort-mode-pill{padding:7px 16px;border:2px solid var(--border2);border-radius:20px;font-family:'Space Mono',monospace;font-weight:700;font-size:.75rem;color:var(--text2);background:var(--surface2);cursor:pointer;transition:all .18s}
+  .custsort-mode-pill.active{border-color:var(--red);background:var(--red);color:#fff;box-shadow:0 2px 10px var(--red-glow)}
+  /* Hour pills */
+  .custsort-hour-row{display:flex;gap:7px;flex-wrap:wrap}
+  .custsort-hour-pill{padding:7px 18px;border:2px solid var(--border2);border-radius:20px;font-family:'Space Mono',monospace;font-weight:700;font-size:.75rem;color:var(--text2);background:var(--surface2);cursor:pointer;transition:all .18s}
+  .custsort-hour-pill.active{border-color:var(--red);background:var(--red);color:#fff;box-shadow:0 2px 10px var(--red-glow)}
+  /* Date */
+  .custsort-date-input{width:100%;padding:10px 14px;border:1.5px solid var(--border2);border-radius:var(--radius-sm);background:var(--surface2);color:var(--text);font-family:'Outfit',sans-serif;font-size:.85rem;outline:none;transition:border-color .2s}
+  .custsort-date-input:focus{border-color:var(--red)}
+  /* Footer */
+  .custsort-footer{padding:14px 20px max(18px,env(safe-area-inset-bottom));flex-shrink:0;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px;background:var(--surface)}
+  .custsort-counter{font-size:.7rem;color:var(--text2);text-align:center;font-weight:600}
+  .custsort-counter span{color:var(--red);font-weight:800}
+  .custsort-save-btn{width:100%;padding:14px;border:none;border-radius:var(--radius-sm);background:linear-gradient(135deg,#b71c1c,#e53935);color:#fff;font-family:'Outfit',sans-serif;font-weight:900;font-size:.92rem;letter-spacing:1.5px;cursor:pointer;transition:all .2s;opacity:.4;pointer-events:none}
+  .custsort-save-btn.ready{opacity:1;pointer-events:auto;box-shadow:0 4px 18px var(--red-glow)}
+  .custsort-save-btn.ready:active{transform:scale(.97)}
+
+  #addCustomDrawBtn{
+    display:inline-flex;align-items:center;gap:7px;
+    padding:9px 18px;
+    border:1.5px solid var(--vip);
+    border-radius:20px;
+    background:var(--vip-soft);
+    color:var(--vip-dark);
+    font-family:'Outfit',sans-serif;font-weight:700;font-size:.76rem;
+    letter-spacing:.3px;cursor:pointer;
+    transition:all .22s;
+    margin:10px auto 4px;
+    box-shadow:0 2px 10px var(--vip-glow);
+  }
+  #addCustomDrawBtn:hover{
+    background:var(--vip-soft2);
+    box-shadow:0 4px 16px var(--vip-glow);
+    transform:translateY(-1px);
+  }
+  #addCustomDrawBtn:active{transform:scale(.96)}
+</style>
 </head>
 <body>
 
@@ -1876,6 +1940,13 @@ if('serviceWorker' in navigator){
           <div style="display:flex;gap:8px;margin-bottom:14px">
             <button class="add-official-btn" id="addOffBtn"><svg class="ico"><use href="#ico-plus"/></svg>Adicionar</button>
           </div>
+          <button class="consultar-btn" id="extrairImgBtn" style="margin-top:0;margin-bottom:8px;padding:11px 20px;font-size:.82rem">
+            <svg class="ico"><use href="#ico-upload"/></svg>
+            Extrair resultados de uma imagem
+          </button>
+          <input type="file" id="extrairImgFile" accept="image/*" style="display:none">
+          <div id="extrairImgEstado" style="display:none;font-size:.72rem;color:var(--text2);text-align:center;margin-bottom:12px;line-height:1.4"></div>
+          <div style="height:6px"></div>
           <div id="offList"></div>
           
           <button class="consultar-btn" id="consultarBtn">
@@ -3411,6 +3482,239 @@ if('serviceWorker' in navigator){
 })();
 </script>
 
+<!-- MODAL: Extrair resultados de imagem -->
+<style>
+  .ext-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;display:flex;flex-direction:column;gap:10px}
+  .ext-card-top{display:flex;align-items:center;gap:8px}
+  .ext-nome{flex:1;min-width:0;font-size:.72rem;font-weight:700;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ext-hora{font-family:'Space Mono',monospace;font-weight:700;font-size:.78rem;padding:6px 8px;border:2px solid var(--border2);border-radius:var(--radius-xs);background:var(--surface);color:var(--text);outline:none}
+  .ext-hora.error{border-color:#D32F2F}
+  .ext-del{width:30px;height:30px;border-radius:50%;border:1.5px solid rgba(211,47,47,.2);background:transparent;color:var(--red);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .ext-nums{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+  .ext-nums .num-input{width:100%;min-width:0;height:44px;font-size:1rem}
+  .ext-aviso{font-size:.68rem;color:#E65100;font-weight:600;line-height:1.4}
+  .ext-aviso:empty{display:none}
+  #extData.error{border-color:#D32F2F}
+</style>
+<div class="custsort-overlay" id="extOverlay">
+  <div class="custsort-modal">
+    <div class="custsort-handle"></div>
+    <div class="custsort-header">
+      <div class="custsort-header-left">
+        <div class="custsort-header-icon"><svg class="ico" style="color:var(--red)"><use href="#ico-upload"/></svg></div>
+        <div>
+          <div class="custsort-header-title">Resultados da imagem</div>
+          <div class="custsort-header-sub">Confirma antes de adicionar</div>
+        </div>
+      </div>
+      <button class="custsort-close" id="extClose" aria-label="Fechar"><svg class="ico"><use href="#ico-xmark"/></svg></button>
+    </div>
+    <div class="custsort-scroll">
+      <div class="custsort-body">
+        <div>
+          <div class="custsort-section-label">Data</div>
+          <input class="custsort-date-input" type="date" id="extData">
+        </div>
+        <div id="extLista" style="display:flex;flex-direction:column;gap:12px"></div>
+      </div>
+    </div>
+    <div class="custsort-footer">
+      <button class="custsort-save-btn" id="extSave">ADICIONAR RESULTADOS</button>
+    </div>
+  </div>
+</div>
+
+<!-- Extrator de resultados por imagem (OCR) -->
+<script>
+(function(){
+  // Carrega o Tesseract só quando for preciso
+  function carregarTesseract(){
+    if(window.Tesseract)return Promise.resolve();
+    return new Promise(function(ok,erro){
+      var s=document.createElement('script');
+      s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+      s.onload=function(){ok()};
+      s.onerror=function(){erro(new Error('o leitor não carregou. Verifique a internet e tente de novo.'))};
+      document.head.appendChild(s);
+    });
+  }
+
+  function abrirImagem(f){
+    if(typeof createImageBitmap==='function')return createImageBitmap(f);
+    return new Promise(function(ok,erro){
+      var u=URL.createObjectURL(f),i=new Image();
+      i.onload=function(){URL.revokeObjectURL(u);ok(i)};
+      i.onerror=function(){erro(new Error('não consegui abrir a imagem.'))};
+      i.src=u;
+    });
+  }
+
+  // Encontra as bolas brancas (manchas claras, quase redondas)
+  function acharBolas(c){
+    var W=c.width,H=c.height,d=c.getContext('2d').getImageData(0,0,W,H).data;
+    var claro=function(i){return d[i*4]>185&&d[i*4+1]>185&&d[i*4+2]>185};
+    var visto=new Uint8Array(W*H),bolas=[];
+    for(var s=0;s<W*H;s++){
+      if(visto[s]||!claro(s))continue;
+      var pilha=[s],n=0,x0=W,x1=0,y0=H,y1=0;visto[s]=1;
+      while(pilha.length){
+        var p=pilha.pop(),x=p%W,y=p/W|0;n++;
+        x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);
+        var viz=[x>0?p-1:-1,x<W-1?p+1:-1,p-W,p+W];
+        for(var k=0;k<4;k++){
+          var q=viz[k];
+          if(q>=0&&q<W*H&&!visto[q]&&claro(q)){visto[q]=1;pilha.push(q);}
+        }
+      }
+      var w=x1-x0+1,h=y1-y0+1;
+      if(w>W*.045&&w<W*.15&&w/h>.85&&w/h<1.18&&n/(w*h)>.45&&n/(w*h)<.85)
+        bolas.push({x:x0,y:y0,w:w,h:h,cx:x0+w/2,cy:y0+h/2});
+    }
+    return bolas;
+  }
+
+  // Agrupa em linhas e fica só com as linhas de 5 bolas
+  function agrupar(bolas){
+    var linhas=[];
+    bolas.sort(function(a,z){return a.cy-z.cy}).forEach(function(b){
+      var l=linhas.find(function(l){return Math.abs(l[0].cy-b.cy)<b.h/2});
+      l?l.push(b):linhas.push([b]);
+    });
+    return linhas.filter(function(l){return l.length===5}).map(function(l){return l.sort(function(a,z){return a.cx-z.cx})});
+  }
+
+  // Recorta, amplia e converte para preto sobre branco
+  function recorte(c,x,y,w,h){
+    var E=5,m=20,o=document.createElement('canvas');
+    o.width=w*E+m*2;o.height=h*E+m*2;
+    var g=o.getContext('2d');
+    g.fillStyle='#fff';g.fillRect(0,0,o.width,o.height);
+    g.imageSmoothingQuality='high';
+    g.drawImage(c,x,y,w,h,m,m,w*E,h*E);
+    var img=g.getImageData(m,m,w*E,h*E),d=img.data;
+    for(var i=0;i<d.length;i+=4){
+      var tinta=d[i+1]>150&&d[i+2]>130; // letras brancas passam a pretas
+      d[i]=d[i+1]=d[i+2]=tinta?0:255;
+    }
+    g.putImageData(img,m,m);
+    return o;
+  }
+
+  // Bola: usa o canal verde, apaga a borda e amplia 6x
+  function prepararBola(c,b){
+    var o=document.createElement('canvas');o.width=b.w*6;o.height=b.h*6;
+    var t=document.createElement('canvas');t.width=b.w;t.height=b.h;
+    var tg=t.getContext('2d');tg.drawImage(c,b.x,b.y,b.w,b.h,0,0,b.w,b.h);
+    var img=tg.getImageData(0,0,b.w,b.h),d=img.data;
+    for(var i=0;i<d.length;i+=4){
+      var x=(i/4)%b.w,y=(i/4)/b.w|0;
+      var v=Math.hypot(x-b.w/2,y-b.h/2)>b.w*.4?255:d[i+1];
+      d[i]=d[i+1]=d[i+2]=v;
+    }
+    tg.putImageData(img,0,0);
+    var g=o.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(t,0,0,o.width,o.height);
+    var grande=g.getImageData(0,0,o.width,o.height),e=grande.data;
+    for(var j=0;j<e.length;j+=4)e[j]=e[j+1]=e[j+2]=e[j]<110?0:255;
+    g.putImageData(grande,0,0);
+    return o;
+  }
+
+  // Corta ao contorno dos dígitos, redimensiona e afina o traço se pedido
+  function ajustar(o,H,fino){
+    var d=o.getContext('2d').getImageData(0,0,o.width,o.height).data;
+    var x0=o.width,x1=0,y0=o.height,y1=0;
+    for(var i=0;i<d.length;i+=4)if(d[i]<128){
+      var x=(i/4)%o.width,y=(i/4)/o.width|0;
+      x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);
+    }
+    if(x1<x0)return o;
+    var w=x1-x0+1,h=y1-y0+1,W=Math.round(w*H/h),m=H/2|0;
+    var c=document.createElement('canvas');c.width=W+2*m;c.height=H+2*m;
+    var g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
+    g.imageSmoothingQuality='high';g.drawImage(o,x0,y0,w,h,m,m,W,H);
+    if(fino){
+      var img=g.getImageData(0,0,c.width,c.height),e=img.data,orig=e.slice();
+      for(var yy=0;yy<c.height;yy++)for(var xx=0;xx<c.width;xx++){
+        var v=0;
+        for(var j=-fino;j<=fino;j++)for(var ii=-fino;ii<=fino;ii++){
+          var px=xx+ii,py=yy+j;
+          if(px>=0&&py>=0&&px<c.width&&py<c.height)v=Math.max(v,orig[(py*c.width+px)*4]);
+        }
+        var k=(yy*c.width+xx)*4;e[k]=e[k+1]=e[k+2]=v;
+      }
+      g.putImageData(img,0,0);
+    }
+    return c;
+  }
+
+  // Todos os recortes que vão para o OCR
+  function preparar(c){
+    var linhas=agrupar(acharBolas(c));
+    if(!linhas.length)return null;
+    var p=linhas[0][0],D=p.h;
+    return {
+      data: recorte(c,0,Math.max(0,p.y-D*2.2|0),c.width,D*1.9|0),
+      linhas: linhas.map(function(l){return {
+        rotulo: recorte(c,l[0].x-D*3.2|0,l[0].y-D*.2|0,D*3|0,D*1.4|0),
+        bolas: l.map(function(b){return prepararBola(c,b)})
+      }})
+    };
+  }
+
+  // Lê cada bola de 5 formas diferentes; só aceita se houver acordo claro
+  async function lerNumero(bola,ler){
+    var votos={};
+    var tentativas=[[32,0,'7'],[32,2,'7'],[48,2,'7'],[48,2,'8'],[70,1,'7']];
+    for(var k=0;k<tentativas.length;k++){
+      var H=tentativas[k][0],fino=tentativas[k][1],psm=tentativas[k][2];
+      var t=await ler(ajustar(bola,H,fino),psm,'0123456789');
+      if(/^\d{1,2}$/.test(t)&&+t>=1&&+t<=90)votos[+t]=(votos[+t]||0)+1;
+    }
+    var ord=Object.entries(votos).sort(function(x,y){return y[1]-x[1]}),a=ord[0],b=ord[1];
+    return a&&a[1]>=3&&(!b||a[1]-b[1]>=2)?+a[0]:null;
+  }
+
+  async function extrair(c,aviso){
+    var partes=preparar(c);
+    if(!partes)throw new Error('Não encontrei linhas com 5 bolas.');
+    var w=await Tesseract.createWorker('eng');
+    var ler=async function(img,psm,lista){
+      await w.setParameters({tessedit_pageseg_mode:psm,tessedit_char_whitelist:lista});
+      return (await w.recognize(img)).data.text.trim();
+    };
+    try{
+      var bruto=await ler(partes.data,'6','');
+      var m=bruto.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+      var sorteios=[];
+      for(var i=0;i<partes.linhas.length;i++){
+        var l=partes.linhas[i];
+        aviso('A ler sorteio '+(i+1)+' de '+partes.linhas.length+'...');
+        var t=await ler(l.rotulo,'6','');
+        var hora=(t.match(/([01]\d|2[0-3])[:.h]?([0-5]\d)/)||[]);
+        var nome=(t.split('\n')[0]||'').replace(/[^A-Za-zÀ-ú! ]/g,'').trim();
+        var numeros=[];
+        for(var j=0;j<l.bolas.length;j++)numeros.push(await lerNumero(l.bolas[j],ler));
+        sorteios.push({nome:nome,hora:hora[1]?hora[1]+':'+hora[2]:'',numeros:numeros});
+      }
+      return {data:m?m[3]+'-'+m[2]+'-'+m[1]:'',sorteios:sorteios};
+    }finally{await w.terminate();}
+  }
+
+  // API pública: devolve {data:'AAAA-MM-DD', sorteios:[{nome,hora:'HH:MM',numeros:[5]}]}
+  window.LotoOCR={
+    ler: async function(ficheiro,aviso){
+      aviso=aviso||function(){};
+      aviso('A preparar o leitor...');
+      await carregarTesseract();
+      var bmp=await abrirImagem(ficheiro),c=document.createElement('canvas');
+      c.width=960;c.height=Math.round(bmp.height*960/bmp.width);
+      c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+      return extrair(c,aviso);
+    }
+  };
+})();
+</script>
+
 <script>
 (function(){
   
@@ -4397,15 +4701,41 @@ if('serviceWorker' in navigator){
   function cc(n){if(n<=18)return'c1';if(n<=36)return'c2';if(n<=54)return'c3';if(n<=72)return'c4';return'c5'}
 
   
+  // Números que o utilizador excluiu (lista vazia se ainda não carregada)
+  function _excl(){
+    return (typeof excludedNums !== 'undefined' && excludedNums && excludedNums.length) ? excludedNums : [];
+  }
+  function _exclMap(){
+    var m={}; _excl().forEach(function(n){ m[n]=true; }); return m;
+  }
+  // Rede de segurança: troca números excluídos por outros livres, mantendo a ordem
+  function _enforceExclusions(nums){
+    var ex=_exclMap();
+    if(!_excl().length) return nums;
+    var used={}; nums.forEach(function(n){ used[n]=true; });
+    var free=[];
+    for(var n=1;n<=90;n++) if(!ex[n] && !used[n]) free.push(n);
+    free=shuffleArray(free);
+    return nums.map(function(n){
+      if(!ex[n]) return n;
+      return free.length ? free.pop() : n;
+    });
+  }
+
   function smartUnique(count){
-    
+    var ex=_exclMap();
+    var avail=0;
+    for(var a0=1;a0<=90;a0++) if(!ex[a0]) avail++;
+    if(avail < count){ ex={}; toast('Poucos números disponíveis — exclusões ignoradas.','err'); }
+
+    // evita repetir números dos últimos 5 sorteios gerados
     var recentNums={};
     var limit=Math.min(genHistory.length,5);
     for(var h=0;h<limit;h++){
       genHistory[h].numbers.forEach(function(n){recentNums[n]=true});
     }
 
-    
+    // frequência nos resultados oficiais (da hora escolhida, se houver)
     var offFreq={};
     for(var i=1;i<=90;i++) offFreq[i]=0;
     var offPool = selectedHour
@@ -4415,27 +4745,23 @@ if('serviceWorker' in navigator){
       off.numbers.forEach(function(n){ offFreq[n]++; });
     });
 
-    
-    var pool=[];
+    var pool=[], distinct=0;
     for(var n=1;n<=90;n++){
-      if(recentNums[n]) continue; 
-      var weight = 1 + offFreq[n] * 3; 
+      if(ex[n] || recentNums[n]) continue;
+      distinct++;
+      var weight = 1 + offFreq[n] * 3;
       for(var w=0;w<weight;w++) pool.push(n);
     }
 
-    
-    if(pool.length < count * 3){
+    // poucos números distintos livres: usa todos os não excluídos, sem peso
+    if(distinct < count * 3){
       pool=[];
-      for(var n2=1;n2<=90;n2++) pool.push(n2);
+      for(var n2=1;n2<=90;n2++) if(!ex[n2]) pool.push(n2);
     }
 
-    
-    for(var si=pool.length-1;si>0;si--){
-      var sj=Math.floor(Math.random()*(si+1));
-      var tmp=pool[si];pool[si]=pool[sj];pool[sj]=tmp;
-    }
+    pool=shuffleArray(pool);
 
-    // Modo aleatório: máx. 3 números da mesma casa (dezena)
+    // máx. 2 números da mesma casa (dezena)
     var MAX_PER_HOUSE = 2;
     var houseCnt={};
     var used={},result=[];
@@ -4446,11 +4772,12 @@ if('serviceWorker' in navigator){
       if((houseCnt[house]||0) >= MAX_PER_HOUSE) continue;
       used[pn]=true; houseCnt[house]=(houseCnt[house]||0)+1; result.push(pn);
     }
-    // fallback se ficou curto (casas muito esgotadas)
+    // se ficou curto, completa ao acaso (antes enchia sempre a partir do 1)
     if(result.length < count){
-      for(var fb=1;fb<=90&&result.length<count;fb++){
-        if(!used[fb]){ used[fb]=true; result.push(fb); }
-      }
+      var rest=[];
+      for(var fb=1;fb<=90;fb++) if(!used[fb] && !ex[fb]) rest.push(fb);
+      rest=shuffleArray(rest);
+      while(result.length<count && rest.length) result.push(rest.pop());
     }
     return result;
   }
@@ -4461,26 +4788,37 @@ if('serviceWorker' in navigator){
     // O resto (count - 3) sai de casas diferentes entre si e diferentes da casa principal.
 
     // Escolher uma casa aleatoria (0-8, ou seja dezenas 1-10 ate 81-90)
-    var houseIdx = Math.floor(Math.random() * 9); // 0..8
+    var _ex = _exclMap();
+    var okHouses = [];
+    for(var hi=0; hi<9; hi++){
+      var cntFree = 0;
+      for(var hv=hi*10+1; hv<=Math.min(90, hi*10+10); hv++) if(!_ex[hv]) cntFree++;
+      if(cntFree >= 3) okHouses.push(hi);
+    }
+    if(!okHouses.length) _ex = {};
+    var houseIdx = okHouses.length
+      ? okHouses[Math.floor(Math.random() * okHouses.length)]
+      : Math.floor(Math.random() * 9); // 0..8
     var houseMin = houseIdx * 10 + 1;             // ex: casa 3 -> 31
     var houseMax = houseMin + 9;                  // ex: casa 3 -> 40
     if(houseMax > 90) houseMax = 90;
 
     // Colher todos os numeros dessa casa e escolher 3 aleatorios
     var houseNums = [];
-    for(var h=houseMin; h<=houseMax; h++) houseNums.push(h);
+    for(var h=houseMin; h<=houseMax; h++) if(!_ex[h]) houseNums.push(h);
     // shuffle
     for(var si=houseNums.length-1; si>0; si--){
       var sj=Math.floor(Math.random()*(si+1));
       var tmp=houseNums[si]; houseNums[si]=houseNums[sj]; houseNums[sj]=tmp;
     }
-    var cluster = houseNums.slice(0, 3);
+    var clusterSize = Math.min(3, count);
+    var cluster = houseNums.slice(0, clusterSize);
 
     var used = {};
     cluster.forEach(function(n){ used[n] = true; });
 
     // Numeros restantes: cada um de uma casa diferente da principal e entre si
-    var randomCount = count - 3;
+    var randomCount = count - clusterSize;
     var randoms = [];
     var usedHouses = { [houseIdx]: true };
     var attempts = 0;
@@ -4492,15 +4830,17 @@ if('serviceWorker' in navigator){
       var rMin = rh * 10 + 1;
       var rMax = rMin + 9; if(rMax > 90) rMax = 90;
       var rn = Math.floor(Math.random() * (rMax - rMin + 1)) + rMin;
-      if(used[rn]) continue;
+      if(used[rn] || _ex[rn]) continue;
       used[rn] = true;
       usedHouses[rh] = true;
       randoms.push(rn);
     }
     // fallback sem restricao de casa
+    var fbTries = 0;
     while(randoms.length < randomCount){
       var fn = Math.floor(Math.random() * 90) + 1;
-      if(!used[fn]){ used[fn] = true; randoms.push(fn); }
+      fbTries++;
+      if(!used[fn] && (!_ex[fn] || fbTries > 2000)){ used[fn] = true; randoms.push(fn); }
     }
 
     var result = cluster.concat(randoms);
@@ -4728,7 +5068,8 @@ if('serviceWorker' in navigator){
     offDateInput.value = getTodayISO();
   });
 
-  addOffBtn.addEventListener('click',function(){
+  addOffBtn.addEventListener('click',function(ev){
+    if(ev&&ev.__extrator)return; // importação por imagem: já adicionou os resultados
     var inputs=numInputsEl.querySelectorAll('.num-input');
     var nums=[],valid=true,seen={},dupNums=[];
     inputs.forEach(function(inp){
@@ -4785,9 +5126,135 @@ if('serviceWorker' in navigator){
   }
   renderOfficial();
 
+  // ── Extrair resultados de uma imagem (OCR) ──
+  var extBtn=document.getElementById('extrairImgBtn'),
+      extFile=document.getElementById('extrairImgFile'),
+      extEstado=document.getElementById('extrairImgEstado'),
+      extOverlay=document.getElementById('extOverlay'),
+      extLista=document.getElementById('extLista'),
+      extData=document.getElementById('extData'),
+      extSave=document.getElementById('extSave'),
+      extDraws=[];
+
+  function extAviso(t){extEstado.textContent=t||'';extEstado.style.display=t?'':'none'}
+  function extMk(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+  function extFechar(){extOverlay.classList.remove('open')}
+  function extExiste(dmy,h){
+    for(var i=0;i<officialResults.length;i++){if(officialResults[i].date===dmy&&officialResults[i].hour===h)return i}
+    return -1;
+  }
+
+  // Valida os 5 campos de um sorteio: devolve os números ou null
+  function extNums(inputs){
+    var seen={},ok=true,nums=[];
+    inputs.forEach(function(i){
+      var v=i.value===''?NaN:parseInt(i.value,10);
+      var mau=isNaN(v)||v<1||v>90||seen[v];
+      if(mau)ok=false;else{seen[v]=true;nums.push(v)}
+      i.classList.toggle('error',!!mau);
+    });
+    return ok?nums:null;
+  }
+
+  function extValidar(){
+    var ok=!!extData.value,horas={},n=0;
+    extData.classList.toggle('error',!extData.value);
+    extDraws.forEach(function(d){
+      if(d.removido)return;
+      n++;
+      var h=d.sel.value?parseInt(d.sel.value,10):0;
+      var nums=extNums(d.inputs);
+      var hErr=!h||!!horas[h];
+      if(h)horas[h]=true;
+      d.sel.classList.toggle('error',hErr);
+      d.hour=h;d.nums=nums;
+      if(!nums||hErr)ok=false;
+      var ja=h&&extData.value&&extExiste(isoToDMY(extData.value),h)>=0;
+      d.aviso.textContent=ja?'Já existe resultado das '+h+'h neste dia — será substituído.':'';
+    });
+    if(!n)ok=false;
+    extSave.classList.toggle('ready',ok);
+    return ok;
+  }
+
+  function extAbrir(r){
+    extLista.innerHTML='';extDraws=[];
+    extData.value=r.data||'';
+    r.sorteios.forEach(function(s){
+      var d={},card=extMk('div','ext-card'),top=extMk('div','ext-card-top');
+      top.appendChild(extMk('div','ext-nome',s.nome||'Sorteio'));
+      var sel=extMk('select','ext-hora'),o0=extMk('option',null,'Hora');o0.value='';sel.appendChild(o0);
+      DRAW_HOURS.forEach(function(h){var o=extMk('option',null,h+'h');o.value=String(h);sel.appendChild(o)});
+      var hm=/^(\d{1,2})/.exec(s.hora||''),hh=hm?parseInt(hm[1],10):0;
+      if(DRAW_HOURS.indexOf(hh)>=0)sel.value=String(hh);
+      sel.addEventListener('change',extValidar);
+      var del=extMk('button','ext-del');del.type='button';del.innerHTML=svgIcon('ico-xmark');
+      del.addEventListener('click',function(){d.removido=true;card.style.display='none';extValidar()});
+      top.appendChild(sel);top.appendChild(del);
+      var grid=extMk('div','ext-nums');d.inputs=[];
+      for(var i=0;i<5;i++){
+        var inp=extMk('input','num-input'),v=s.numeros[i];
+        inp.type='text';inp.setAttribute('inputmode','numeric');inp.setAttribute('maxlength','2');
+        inp.value=(v==null?'':String(v));
+        inp.addEventListener('input',function(){this.value=this.value.replace(/[^0-9]/g,'');extValidar()});
+        grid.appendChild(inp);d.inputs.push(inp);
+      }
+      d.sel=sel;d.aviso=extMk('div','ext-aviso');
+      card.appendChild(top);card.appendChild(grid);card.appendChild(d.aviso);
+      extLista.appendChild(card);extDraws.push(d);
+    });
+    extValidar();
+    extOverlay.classList.add('open');
+  }
+
+  extBtn.addEventListener('click',function(){extFile.click()});
+  extFile.addEventListener('change',function(e){
+    var f=e.target.files[0];if(!f)return;
+    extBtn.disabled=true;
+    window.LotoOCR.ler(f,extAviso).then(function(r){
+      extAviso('');extAbrir(r);
+    }).catch(function(err){
+      extAviso('Erro: '+(err&&err.message||err));
+      toast('Não consegui ler a imagem','err');
+    }).then(function(){extBtn.disabled=false;extFile.value=''});
+  });
+  extData.addEventListener('input',extValidar);
+  extData.addEventListener('change',extValidar);
+  document.getElementById('extClose').addEventListener('click',extFechar);
+  extOverlay.addEventListener('click',function(e){if(e.target===extOverlay)extFechar()});
+
+  extSave.addEventListener('click',function(){
+    if(!extValidar()){toast('Verifique: data, horas e 5 números diferentes (1 a 90)','err');return}
+    var dmy=isoToDMY(extData.value);
+    var lista=extDraws.filter(function(d){return !d.removido}).sort(function(a,b){return a.hour-b.hour});
+    lista.forEach(function(d){
+      var idx=extExiste(dmy,d.hour);
+      if(idx>=0)officialResults.splice(idx,1); // mesma data e hora substitui, não duplica
+      officialResults.unshift({mode:offMode,numbers:d.nums,hour:d.hour,date:dmy});
+    });
+    while(officialResults.length>60)officialResults.pop();
+    saveData();renderOfficial();renderHistorySection();
+    extFechar();
+    toast(lista.length===1?'Resultado oficial adicionado!':lista.length+' resultados oficiais adicionados!','ok');
+    // dispara o que já reage a "Adicionar" (comparação, aleatoriedade, Guardian)
+    var ev=new Event('click');ev.__extrator=true;addOffBtn.dispatchEvent(ev);
+  });
+
   
+  // Ordena do mais recente para o mais antigo (por data e hora), para o decaimento
+  // funcionar mesmo quando se adicionam resultados de dias anteriores depois.
+  function _offKey(r){
+    var m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(r.date||'');
+    return m ? (+m[3])*10000 + (+m[2])*100 + (+m[1]) : 0;
+  }
+  function _recentFirst(list){
+    return list.map(function(r,i){ return {r:r,i:i}; }).sort(function(a,b){
+      return (_offKey(b.r)-_offKey(a.r)) || ((b.r.hour||0)-(a.r.hour||0)) || (a.i-b.i);
+    }).map(function(o){ return o.r; });
+  }
+
   function analyseHour(hour, count, bias) {
-    var hourResults = officialResults.filter(function(r){ return r.hour === hour; });
+    var hourResults = _recentFirst(officialResults.filter(function(r){ return r.hour === hour; }));
     if(hourResults.length < 1) return null;
     return _zoneAnalyse(hourResults, count, bias);
   }
@@ -4798,7 +5265,7 @@ if('serviceWorker' in navigator){
   
   function analyseAllResults(count, bias) {
     if(officialResults.length < 1) return null;
-    return _zoneAnalyse(officialResults, count, bias);
+    return _zoneAnalyse(_recentFirst(officialResults), count, bias);
   }
 
   // Calcula a "tonalidade" de um sorteio: 'high' se media > 45, 'low' se <= 45
@@ -4824,6 +5291,7 @@ if('serviceWorker' in navigator){
   function _zoneAnalyse(results, count, bias) {
     var total = results.length;
     var DECAY = 0.92;
+    var ex = _exclMap();
 
     var numFreq = {};
     for(var i=1; i<=90; i++) numFreq[i] = 0;
@@ -4870,6 +5338,7 @@ if('serviceWorker' in navigator){
     for(var n=1; n<=90; n++){
       var z = Math.floor((n - 1) / 10);
       var zNorm = maxZW > 0 ? zoneWeight[z] / maxZW : 0;
+      if(ex[n]) continue; // número excluído pelo utilizador
       if(zNorm >= hotZoneThresh)       hot.push(n);
       else if(zNorm <= coldZoneThresh) cold.push(n);
       else                             neutral.push(n);
@@ -4907,7 +5376,7 @@ if('serviceWorker' in navigator){
 
     if(result.length < count){
       var fallback=[];
-      for(var f=1;f<=90;f++) if(!used[f]) fallback.push(f);
+      for(var f=1;f<=90;f++) if(!used[f] && !ex[f]) fallback.push(f);
       fallback.sort(function(a,b){ return score[b]-score[a]; });
       while(result.length<count && fallback.length>0){
         var fn=fallback.shift(); used[fn]=true; result.push(fn);
@@ -5305,7 +5774,7 @@ if('serviceWorker' in navigator){
     // Calcular bias pendular antes de gerar
     var pendulumBias = _getPendulumBias(selectedHour);
 
-    if(selectedHour){
+    if(selectedHour && currentMethod !== 'near-seq'){
       var analysed = analyseHour(selectedHour, mode, pendulumBias);
       if(analysed){
         nums = analysed;
@@ -5882,14 +6351,13 @@ if('serviceWorker' in navigator){
   }
 
   function generateNumsForHour(hour){
-    
-    
-    var result = [], used = {};
-    while(result.length < allhMode){
-      var n = Math.floor(Math.random() * 90) + 1;
-      if(!used[n]){ used[n] = true; result.push(n); }
-    }
-    return result;
+    // Mesma lógica do botão SORTEAR: Quase Seq. ou análise dos resultados oficiais
+    if(genMethod === 'near-seq') return nearSequential(allhMode);
+    var bias = _getPendulumBias(hour);
+    var nums = analyseHour(hour, allhMode, bias);
+    if(!nums && officialResults.length >= 1) nums = analyseAllResults(allhMode, bias);
+    if(!nums) nums = smartUnique(allhMode);
+    return nums;
   }
 
   function openAllHoursModal(){
@@ -7517,51 +7985,7 @@ if('serviceWorker' in navigator){
 
   
   function smartUniqueExcluded(count){
-    if(excludedNums.length === 0) return smartUnique(count);
-    
-    var available = [];
-    for(var i=1;i<=90;i++){
-      if(excludedNums.indexOf(i)===-1) available.push(i);
-    }
-    if(available.length < count){
-      toast('Poucos números disponíveis — exclusões parcialmente ignoradas.','err');
-      return smartUnique(count);
-    }
-    
-    var offFreq={};
-    for(var i2=1;i2<=90;i2++) offFreq[i2]=0;
-    var offPool = selectedHour
-      ? officialResults.filter(function(o){ return o.hour === selectedHour; })
-      : officialResults;
-    offPool.forEach(function(off){
-      off.numbers.forEach(function(n){ offFreq[n]++; });
-    });
-    var pool=[];
-    available.forEach(function(n){
-      var weight = 1 + offFreq[n] * 3;
-      for(var w=0;w<weight;w++) pool.push(n);
-    });
-    for(var j=pool.length-1;j>0;j--){
-      var k=Math.floor(Math.random()*(j+1));
-      var tmp=pool[j];pool[j]=pool[k];pool[k]=tmp;
-    }
-    // Modo aleatório: máx. 3 números da mesma casa (dezena)
-    var MAX_PER_HOUSE2 = 2;
-    var houseCnt2={};
-    var used={},result=[];
-    for(var pi=0;pi<pool.length&&result.length<count;pi++){
-      var pn2=pool[pi];
-      if(used[pn2]) continue;
-      var house2=Math.floor((pn2-1)/10);
-      if((houseCnt2[house2]||0) >= MAX_PER_HOUSE2) continue;
-      used[pn2]=true; houseCnt2[house2]=(houseCnt2[house2]||0)+1; result.push(pn2);
-    }
-    if(result.length < count){
-      for(var fb2=1;fb2<=90&&result.length<count;fb2++){
-        if(!used[fb2]){ used[fb2]=true; result.push(fb2); }
-      }
-    }
-    return result.sort(function(a,b){return a-b});
+    return smartUnique(count);
   }
 
   
@@ -8703,7 +9127,7 @@ if('serviceWorker' in navigator){
         var methodIdx = methodOrder[i % methodOrder.length];
         var method    = COMBO_METHODS[methodIdx];
         var hour      = HOUR_LABELS[i] || null;
-        var nums      = method.fn(comboCount, hour);
+        var nums      = _enforceExclusions(method.fn(comboCount, hour));
         nums.sort(function(a,b){return a-b});
         _combos.push({ nums: nums, hour: hour, methodName: method.name });
       }
@@ -10140,69 +10564,7 @@ if('serviceWorker' in navigator){
 </div>
 
 <!-- MODAL: Adicionar Sorteio Manual -->
-<style>
-  .custsort-overlay{position:fixed;inset:0;z-index:1060;background:rgba(0,0,0,.62);display:flex;align-items:flex-end;justify-content:center;opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-  .custsort-overlay.open{opacity:1;visibility:visible}
-  .custsort-modal{width:100%;max-width:480px;background:var(--surface);border-radius:26px 26px 0 0;transform:translateY(100%);transition:transform .4s cubic-bezier(.34,1.12,.64,1);display:flex;flex-direction:column;max-height:92vh;overflow:hidden}
-  .custsort-overlay.open .custsort-modal{transform:translateY(0)}
-  .custsort-handle{width:36px;height:4px;background:var(--border2);border-radius:2px;margin:12px auto 0;flex-shrink:0}
-  .custsort-header{padding:16px 20px 12px;border-bottom:1px solid var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:space-between}
-  .custsort-header-left{display:flex;align-items:center;gap:11px}
-  .custsort-header-icon{width:36px;height:36px;border-radius:11px;background:var(--red-soft);display:flex;align-items:center;justify-content:center}
-  .custsort-header-title{font-weight:800;font-size:.95rem;color:var(--text);letter-spacing:.3px}
-  .custsort-header-sub{font-size:.68rem;color:var(--text2);margin-top:1px}
-  .custsort-close{width:30px;height:30px;border-radius:50%;border:none;background:var(--surface2);color:var(--text2);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
-  .custsort-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
-  .custsort-body{padding:18px 20px 8px;display:flex;flex-direction:column;gap:16px}
-  .custsort-section-label{font-size:.62rem;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--text2);margin-bottom:7px}
-  /* Number grid */
-  .custsort-grid{display:grid;grid-template-columns:repeat(9,1fr);gap:5px}
-  .custsort-num-btn{aspect-ratio:1;border-radius:8px;border:1.5px solid var(--border2);background:var(--surface2);font-family:'Space Mono',monospace;font-weight:700;font-size:.62rem;color:var(--text2);cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;padding:0;line-height:1}
-  .custsort-num-btn.sel{border-color:var(--red);color:#fff;transform:scale(1.05);box-shadow:0 2px 8px var(--red-glow)}
-  .custsort-num-btn.sel.c1{background:var(--r1gr)}.custsort-num-btn.sel.c2{background:var(--r2gr)}.custsort-num-btn.sel.c3{background:var(--r3gr)}.custsort-num-btn.sel.c4{background:var(--r4gr)}.custsort-num-btn.sel.c5{background:var(--r5gr)}
-  /* Selected preview strip */
-  .custsort-preview{display:flex;flex-wrap:wrap;gap:6px;min-height:38px;align-items:center}
-  .custsort-preview-ball{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Space Mono',monospace;font-weight:700;font-size:.65rem;color:#fff;flex-shrink:0;animation:fadeUp .2s ease both}
-  .custsort-preview-empty{font-size:.72rem;color:var(--text3);font-style:italic}
-  /* Mode pills */
-  .custsort-mode-row{display:flex;gap:7px;flex-wrap:wrap}
-  .custsort-mode-pill{padding:7px 16px;border:2px solid var(--border2);border-radius:20px;font-family:'Space Mono',monospace;font-weight:700;font-size:.75rem;color:var(--text2);background:var(--surface2);cursor:pointer;transition:all .18s}
-  .custsort-mode-pill.active{border-color:var(--red);background:var(--red);color:#fff;box-shadow:0 2px 10px var(--red-glow)}
-  /* Hour pills */
-  .custsort-hour-row{display:flex;gap:7px;flex-wrap:wrap}
-  .custsort-hour-pill{padding:7px 18px;border:2px solid var(--border2);border-radius:20px;font-family:'Space Mono',monospace;font-weight:700;font-size:.75rem;color:var(--text2);background:var(--surface2);cursor:pointer;transition:all .18s}
-  .custsort-hour-pill.active{border-color:var(--red);background:var(--red);color:#fff;box-shadow:0 2px 10px var(--red-glow)}
-  /* Date */
-  .custsort-date-input{width:100%;padding:10px 14px;border:1.5px solid var(--border2);border-radius:var(--radius-sm);background:var(--surface2);color:var(--text);font-family:'Outfit',sans-serif;font-size:.85rem;outline:none;transition:border-color .2s}
-  .custsort-date-input:focus{border-color:var(--red)}
-  /* Footer */
-  .custsort-footer{padding:14px 20px max(18px,env(safe-area-inset-bottom));flex-shrink:0;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px;background:var(--surface)}
-  .custsort-counter{font-size:.7rem;color:var(--text2);text-align:center;font-weight:600}
-  .custsort-counter span{color:var(--red);font-weight:800}
-  .custsort-save-btn{width:100%;padding:14px;border:none;border-radius:var(--radius-sm);background:linear-gradient(135deg,#b71c1c,#e53935);color:#fff;font-family:'Outfit',sans-serif;font-weight:900;font-size:.92rem;letter-spacing:1.5px;cursor:pointer;transition:all .2s;opacity:.4;pointer-events:none}
-  .custsort-save-btn.ready{opacity:1;pointer-events:auto;box-shadow:0 4px 18px var(--red-glow)}
-  .custsort-save-btn.ready:active{transform:scale(.97)}
 
-  #addCustomDrawBtn{
-    display:inline-flex;align-items:center;gap:7px;
-    padding:9px 18px;
-    border:1.5px solid var(--vip);
-    border-radius:20px;
-    background:var(--vip-soft);
-    color:var(--vip-dark);
-    font-family:'Outfit',sans-serif;font-weight:700;font-size:.76rem;
-    letter-spacing:.3px;cursor:pointer;
-    transition:all .22s;
-    margin:10px auto 4px;
-    box-shadow:0 2px 10px var(--vip-glow);
-  }
-  #addCustomDrawBtn:hover{
-    background:var(--vip-soft2);
-    box-shadow:0 4px 16px var(--vip-glow);
-    transform:translateY(-1px);
-  }
-  #addCustomDrawBtn:active{transform:scale(.96)}
-</style>
 
 <div class="custsort-overlay" id="custsortOverlay">
   <div class="custsort-modal">
