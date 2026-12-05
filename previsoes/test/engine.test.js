@@ -291,3 +291,25 @@ console.log('\n' + n + ' testes passaram');
   assert.ok(ids.size >= 2, 'a dica varia de mercado: ' + [...ids].join(','));
   console.log('ok - odds da casa na previsão e dica com mais mercados');
 }
+
+// ---------- área "Grandes": valor da equipa e escolha de equipas grandes em boa fase ----------
+{
+  const sq = (n, v) => Array.from({ length: n }, (_, i) => ['p' + i, 'M', v * 1e6, 'J' + i]);
+  assert.strictEqual(E.teamValue(sq(20, 50)), 700, '14 mais valiosos x 50 M€');
+  assert.strictEqual(E.teamValue(sq(5, 50)), null, 'plantel curto: sem valor');
+  const now = Date.parse('2026-12-05T12:00:00Z'), at = (h) => new Date(now + h * 3600000).toISOString();
+  const grp = (w, dcw) => [{ key: '1x2', options: [{ id: '1x2:1', prob: w }, { id: '1x2:X', prob: 0.2 }, { id: '1x2:2', prob: 0.1 }] }, { key: 'dc', options: [{ id: 'dc:1X', prob: dcw }, { id: 'dc:X2', prob: 0.3 }] }];
+  const mk = (id, h, a, hrs, val, form, w, dcw, extra) => ({ id, startingAt: at(hrs), finished: false, value: val, home: { name: h, form }, away: { name: a, form: ['D', 'D', 'E', 'V', 'D'] }, prediction: { groups: grp(w, dcw) }, ...(extra || {}) });
+  const V = ['V', 'V', 'V', 'E', 'V'];
+  const ms = [mk(1, 'Grande A', 'X', 3, [800, 50], V, 0.7, 0.9), mk(2, 'Pequena', 'Y', 4, [30, 20], V, 0.8, 0.95), mk(3, 'Grande B', 'Z', 30, [500, 50], ['D', 'D', 'V', 'E', 'D'], 0.7, 0.9),
+    mk(4, 'Grande C', 'W', 50, [400, 60], V, 0.45, 0.72), mk(5, 'Grande D', 'W', 10, [400, 60], V, 0.3, 0.5), mk(6, 'Grande E', 'W', 100, [900, 60], V, 0.8, 0.9), mk(7, 'Grande F', 'W', 5, [900, 60], V, 0.8, 0.9, { finished: true }),
+    { ...mk(8, 'Fora', 'Visitante Grande', 6, [40, 700], V, 0.1, 0.2), away: { name: 'Visitante Grande', form: V }, prediction: { groups: [{ key: '1x2', options: [{ id: '1x2:1', prob: 0.1 }, { id: '1x2:2', prob: 0.66 }] }, { key: 'dc', options: [{ id: 'dc:X2', prob: 0.85 }] }] } }];
+  const r = E.bigPicks(ms, { now });
+  assert.deepStrictEqual(r.map((c) => c.m.id), [4, 1, 8], 'só grandes, em boa fase, com chance suficiente, por ordem de chance: ' + r.map((c) => c.m.id));
+  assert.strictEqual(r[1].label, 'Grande A vence'); assert.strictEqual(r[2].label, 'Visitante Grande vence');
+  assert.strictEqual(r[0].label, 'Grande C ou empate', 'vitória pouco provável: ela ou empate');
+  assert.ok(!r.some((c) => [2, 3, 5, 6, 7].includes(c.m.id)), 'fora: equipa pequena, má fase, chance baixa, depois das 72 h, já terminado');
+  assert.ok(E.bigPicks(ms, { now, minValue: 150 }).length >= r.length && E.bigPicks(ms, { now, minValue: 850 }).length === 0, 'o nível de valor muda a lista');
+  assert.deepStrictEqual(E.bigPicks([{ ...ms[0], value: undefined }], { now }), [], 'sem valor de plantel: fora');
+  console.log('ok - área Grandes: valor da equipa e escolha');
+}

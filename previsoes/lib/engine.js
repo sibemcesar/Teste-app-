@@ -435,6 +435,42 @@ function absence(squad, absentIds, xiIds) {
   for (const p of miss) (isDefPos(p[1]) ? (d += p[2]) : (a += p[2]));
   return { sA: Math.min(0.6, a / total), sD: Math.min(0.6, d / total), ids: miss.map((p) => p[0]).sort(), names: miss.slice(0, 3).map((p) => p[3]).filter(Boolean) };
 }
+// valor de mercado do núcleo do plantel (14 mais valiosos), em milhões de euros: mede o "tamanho" da equipa em qualquer liga
+function teamValue(squad) {
+  const core = (squad || []).filter((p) => p[2] > 0).sort((a, b) => b[2] - a[2]).slice(0, 14);
+  return core.length >= 8 ? Math.round(core.reduce((s, p) => s + p[2], 0) / 1e6) : null;
+}
+// Jogos de equipas grandes em boa fase, de todas as ligas misturadas. Uma equipa conta se o plantel vale >= minValue (M€) e tem
+// >= minWins vitórias nos últimos 5 jogos; a escolha é a vitória dela (ou "ela ou empate" quando a vitória é pouco provável).
+// Só entram jogos por começar, com previsão, e a escolha tem de ter chance >= minProb. Ordena da mais segura para a menos.
+function bigPicks(matches, o = {}) {
+  const minValue = o.minValue == null ? 300 : o.minValue, minWins = o.minWins == null ? 3 : o.minWins, minProb = o.minProb == null ? 0.6 : o.minProb;
+  const now = o.now == null ? Date.now() : o.now, horizon = (o.horizonH == null ? 72 : o.horizonH) * 3600000;
+  const out = [];
+  for (const m of matches || []) {
+    const p = m && m.prediction, v = m && m.value;
+    if (!p || !p.groups || !Array.isArray(v) || m.finished) continue;
+    const t = Date.parse(m.startingAt);
+    if (!(t > now && t <= now + horizon)) continue;
+    const prob = (id) => { for (const g of p.groups) for (const op of g.options) if (op.id === id) return { p: op.prob, label: op.label }; return null; };
+    let best = null;
+    for (const side of ['h', 'a']) {
+      const val = side === 'h' ? v[0] : v[1], team = side === 'h' ? m.home : m.away, opp = side === 'h' ? m.away : m.home;
+      if (!(val >= minValue)) continue;
+      const wins = (team.form || []).slice(0, 5).filter((x) => x === 'V').length;
+      if (wins < minWins) continue;
+      const win = prob(side === 'h' ? '1x2:1' : '1x2:2'), dc = prob(side === 'h' ? 'dc:1X' : 'dc:X2');
+      let pick = null;
+      if (win && win.p >= 0.55) pick = { id: side === 'h' ? '1x2:1' : '1x2:2', prob: win.p, label: team.name + ' vence' };
+      else if (dc && dc.p >= minProb) pick = { id: side === 'h' ? 'dc:1X' : 'dc:X2', prob: dc.p, label: team.name + ' ou empate' };
+      if (!pick || pick.prob < minProb) continue;
+      const c = { m, side, team: team.name, opp: opp.name, value: val, wins, ...pick };
+      if (!best || c.prob > best.prob) best = c;
+    }
+    if (best) out.push(best);
+  }
+  return out.sort((a, b) => b.prob - a.prob || b.value - a.value);
+}
 // aplica as ausências às médias de golos: ataque que falta marca menos; defesa que falta sofre mais
 function applyAbs(lh, la, ab, P = PARAMS) {
   if (!ab || !(P.absAtt > 0 || P.absDef > 0)) return { lh, la };
@@ -707,7 +743,7 @@ function comboSuggest(J0, perBand = 2, X) {
 const API = {
   DEFAULTS, REV, setParams, getParams,
   goalsFrom, sides, isFinished, kickoffTs, formOf, teamRatings, adjustForm, expectedGoals, joint,
-  evaluate, toResult, buildPrediction, marketGoals, rescore, confidence, GROUPS, COUNT_GROUPS, countJoint, comboProb, comboSuggest, nbPmf, cparams, COUNT, applyRef, absence, applyAbs,
+  evaluate, toResult, buildPrediction, marketGoals, teamValue, bigPicks, rescore, confidence, GROUPS, COUNT_GROUPS, countJoint, comboProb, comboSuggest, nbPmf, cparams, COUNT, applyRef, absence, applyAbs,
 };
 // Node (gerador e testes) e navegador (o site usa o mesmo motor no construtor de aposta)
 if (typeof module !== 'undefined' && module.exports) module.exports = API;

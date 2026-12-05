@@ -16,7 +16,8 @@
   header{display:flex;align-items:center;gap:10px;padding:18px 0 12px}
   header h1{font-size:20px;margin:0;font-weight:700}
   header small{color:var(--mut)}
-  header .perf{margin-left:auto;background:transparent;border:1px solid var(--line);color:var(--acc);border-radius:999px;padding:6px 12px;font:600 12px inherit;cursor:pointer}
+  header #top{margin-left:auto} header .perf.nm{margin-left:0}
+  header .perf{background:transparent;border:1px solid var(--line);color:var(--acc);border-radius:999px;padding:6px 12px;font:600 12px inherit;cursor:pointer}
   header .perf.on{background:#26344d;border-color:var(--acc)}
   .pbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px}
   .pbox h3{margin:0 0 8px;font-size:14px}
@@ -99,6 +100,18 @@
   }
   @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}.spin,.busy::after{animation-duration:.9s!important}}
   .fn[hidden]{display:none}
+  .topctl{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:13px}
+  .topctl .wins{flex-wrap:wrap}
+  .topctl .r{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .topctl .step{display:inline-flex;align-items:center;gap:8px}
+  .topctl .step button{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--acc);font-size:18px;line-height:1;cursor:pointer;padding:0}
+  .topctl .step b{min-width:22px;text-align:center;font-size:16px}
+  .topctl .big{font-size:15px;margin-top:8px} .topctl .big b{color:var(--acc)}
+  .trow{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px}
+  .trow.in{border-color:var(--acc)} .trow .rk{width:22px;text-align:center;color:var(--mut);font-weight:700}
+  .trow .t{flex:1;min-width:0} .trow .t b{display:block} .trow .t small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+  .trow .pct{font-size:18px;font-weight:700;color:var(--ok)}
+  .trow .sh{flex:none}
   .lcf{display:flex;gap:6px;align-items:center;margin:0 0 8px;font-size:12px;color:var(--mut)}
   .lc{background:var(--card);border:1px solid var(--line);color:var(--tx);font:inherit;font-size:12px;padding:3px 10px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;opacity:.45}
   .lc.on{opacity:1;border-color:var(--acc)}
@@ -245,7 +258,7 @@
 <body>
 <div class="wrap">
   <div class="tb" id="tb" aria-hidden="true"></div>
-<header><h1>Previsões</h1><button class="perf" id="perf" type="button">Desempenho</button><button class="perf hq" id="help" type="button" aria-label="Ajuda: o que significam os termos">?</button><small id="today"></small></header>
+<header><h1>Previsões</h1><button class="perf" id="top" type="button">Grandes</button><button class="perf nm" id="perf" type="button">Desempenho</button><button class="perf hq" id="help" type="button" aria-label="Ajuda: o que significam os termos">?</button><small id="today"></small></header>
   <nav class="days" id="days" aria-label="Dias"></nav>
   <div class="srch" id="search">
     <div class="srow"><input id="q" type="search" placeholder="Pesquisar equipa ou liga…" autocomplete="off" aria-label="Pesquisar jogos">
@@ -784,6 +797,43 @@
       Promise.resolve(r).then(done, done);
     }, 16); });
   }
+  // ---------- área "Grandes": equipas grandes em boa fase, de todas as ligas misturadas, nos próximos 3 dias ----------
+  var topOn = false, TOP = { ms: [], n: 3, lvl: 300 };
+  function setTop(on) {
+    topOn = on; $('#top').classList.toggle('on', on);
+    if (on) { perfOn = false; $('#perf').classList.remove('on'); $('#search').style.display = 'none'; $('#days').querySelectorAll('.dchip').forEach(function (c) { c.classList.remove('on'); }); setBanner(''); }
+  }
+  function topPicks() { return window.Engine.bigPicks(TOP.ms.map(function (m) { return Object.assign({}, m, { prediction: norm(m.prediction) }); }), { minValue: TOP.lvl }); }
+  function topSlip(c) { slipSet(c.m, c.label, c.prob); }
+  function renderTop() {
+    var L = topPicks(), n = Math.min(TOP.n, Math.max(L.length, 1)), top = L.slice(0, n), tp = top.reduce(function (a, c) { return a * c.prob; }, 1);
+    var lv = [[600, 'Muito grandes'], [300, 'Grandes'], [150, 'Médias e grandes']];
+    var h = '<div class="sum"><b>Equipas grandes em boa fase</b> · próximos 3 dias, todas as ligas juntas. “Grande” = plantel de valor alto; “boa fase” = pelo menos 3 vitórias nos últimos 5 jogos. A escolha é a vitória da equipa (ou ela ou empate, se a vitória for pouco provável).</div>' +
+      '<div class="topctl"><div class="wins" role="group" aria-label="Tamanho das equipas">' + lv.map(function (x) { return '<button type="button" class="wbtn' + (TOP.lvl === x[0] ? ' on' : '') + '" data-tlvl="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
+    if (L.length) {
+      h += '<div class="r"><span class="step">Jogos <button type="button" data-tn="-1" aria-label="Menos jogos">−</button><b>' + n + '</b><button type="button" data-tn="1" aria-label="Mais jogos">+</button></span>' +
+        '<button type="button" class="addslip" style="width:auto;margin:0;padding:8px 12px" data-tadd="1">Adicionar os ' + n + ' melhores ao boletim</button></div>' +
+        '<div class="big">Chance de acertar os ' + n + ' melhores: <b>' + pct(tp) + '</b> · odd justa <b>' + oddOf(tp) + '</b></div>' +
+        '<div class="sn" style="color:var(--mut);font-size:12px;margin-top:4px">Há ' + L.length + (L.length === 1 ? ' jogo' : ' jogos') + ' nesta lista. Quantos mais jogos juntares, mais baixa fica a chance de acertar todos.</div>';
+    }
+    h += '</div>';
+    if (!L.length) h += '<div class="empty" style="padding:20px 10px">Nenhum jogo cumpre estas regras nos próximos 3 dias (ou ainda não há valores de plantel para estes jogos). Experimenta “Médias e grandes”.</div>';
+    h += L.map(function (c, i) {
+      var inn = slipHas(c.m.id), d = new Date(c.m.startingAt), dia = d.toLocaleDateString('pt-PT', { weekday: 'short', day: 'numeric', month: 'short' });
+      return '<div class="trow' + (i < n ? ' in' : '') + '"><span class="rk">' + (i + 1) + '</span><div class="t"><b>' + esc(c.label) + '</b><small>' + esc(c.m.home.name) + ' vs ' + esc(c.m.away.name) + '</small><small>' + esc(dia) + ' · ' + esc(hhmm(c.m.startingAt)) + ' · ' + esc(c.m.league) + ' · plantel ~' + c.value + ' M€ · ' + c.wins + '/5 vitórias</small></div><span class="pct">' + pct(c.prob) + '</span><button type="button" class="sh' + (inn ? ' on' : '') + '" data-tslip="' + esc(c.m.id) + '">' + (inn ? 'No boletim ✓' : '+ Boletim') + '</button></div>';
+    }).join('');
+    $('#view').innerHTML = h;
+  }
+  function showTop(btn) {
+    if (topOn && !btn) return;
+    withBusy(btn, function () {
+      setTop(true); $('#view').innerHTML = SKEL; topbar(true);
+      return Promise.all([0, -1, -2].map(function (b) { return loadDay(utcDay(b), false).catch(function () { return { matches: [] }; }); })).then(function (ds) {
+        topbar(false); if (!topOn) return;
+        TOP.ms = [].concat.apply([], ds.map(function (d) { return d.matches || []; })); enter(); renderTop();
+      });
+    });
+  }
   var LCONF = {}; // filtro por cor dentro de cada liga (por nome); omitido = todas ligadas
   var CONF = { 'c-alta': true, 'c-media': true, 'c-baixa': true }; // filtro por confiança: todas ligadas por padrão
   function confOf(m) {
@@ -837,7 +887,7 @@
     if (!keepWin) win = 0;
     var date = utcDay(back), past = back > 0;
     var go = function () {
-      setPerf(false); current = back; markBar(); markWins(); markFilters();
+      setTop(false); setPerf(false); current = back; markBar(); markWins(); markFilters();
       $('#view').innerHTML = SKEL;
       $('#search').style.display = past ? 'none' : '';
       topbar(true);
@@ -852,6 +902,7 @@
 
   var perfOn = false;
   function setPerf(on) {
+    if (on && topOn) setTop(false);
     perfOn = on; $('#perf').classList.toggle('on', on);
     $('#search').style.display = on || current > 0 ? 'none' : '';
     $('#days').querySelectorAll('.dchip').forEach(function (c) { if (on) c.classList.remove('on'); });
@@ -1074,9 +1125,17 @@
       if (st[lk] && !st['c-alta'] + !st['c-media'] + !st['c-baixa'] >= 2) { toast('Deixa pelo menos uma cor ligada'); return; }
       st[lk] = !st[lk]; render(); return;
     }
-    var t0 = ev.target.closest && ev.target.closest('[data-favl],[data-favt],[data-share],[data-slip]');
+    var t0 = ev.target.closest && ev.target.closest('[data-favl],[data-favt],[data-share],[data-slip],[data-tslip],[data-tn],[data-tlvl],[data-tadd]');
     if (t0) {
       ev.preventDefault();
+      if (t0.hasAttribute('data-tslip')) {
+        var tid = t0.getAttribute('data-tslip'), tc = topPicks().filter(function (c) { return String(c.m.id) === tid; })[0]; if (!tc) return;
+        if (slipHas(tid)) { SL = SL.filter(function (x) { return String(x.mid) !== tid; }); saveSlip(); slipRender(); } else topSlip(tc);
+        renderTop(); return;
+      }
+      if (t0.hasAttribute('data-tn')) { TOP.n = Math.max(1, Math.min(30, TOP.n + Number(t0.getAttribute('data-tn')))); renderTop(); return; }
+      if (t0.hasAttribute('data-tlvl')) { TOP.lvl = Number(t0.getAttribute('data-tlvl')); renderTop(); return; }
+      if (t0.hasAttribute('data-tadd')) { var tl = topPicks().slice(0, TOP.n); tl.forEach(topSlip); toast(tl.length + (tl.length === 1 ? ' jogo adicionado' : ' jogos adicionados') + ' ao boletim'); renderTop(); return; }
       if (t0.hasAttribute('data-slip')) { slipToggleBest(t0.getAttribute('data-slip')); return; }
       if (t0.hasAttribute('data-share')) { shareMatch(t0.getAttribute('data-share')); return; }
       var kind = t0.hasAttribute('data-favl') ? 'l' : 't', name = t0.getAttribute(kind === 'l' ? 'data-favl' : 'data-favt');
@@ -1093,6 +1152,7 @@
     if (CONF[k] && on.length === 1) { toast('Deixa pelo menos uma cor ligada'); return; }
     CONF[k] = !CONF[k]; b.classList.toggle('on', CONF[k]); markFilters(); render();
   });
+  $('#top').addEventListener('click', function () { if (topOn) showDay(0, false, this); else showTop(this); });
   $('#help').addEventListener('click', function () { helpOpen(''); });
   document.addEventListener('click', function (e) {
     var h = e.target.closest && e.target.closest('[data-help]'); if (h && !h.closest('#hov')) helpOpen(h.getAttribute('data-help'));

@@ -56,6 +56,22 @@ async function buildDay(date, old) {
       }
     }
   }
+  // valor de mercado das equipas dos jogos das próximas 72 h (alimenta a lista "Grandes"): 1 pedido por equipa, guardado 7 dias
+  const valMap = new Map();
+  if (P.squad) {
+    const q = P.quotaInfo && P.quotaInfo();
+    if (!(q && q.limit && q.remaining < OPT_QUOTA * q.limit)) {
+      const up = fixtures.filter((f) => !(f.state && SKIP.has(f.state.short_name)) && !E.isFinished(f) && E.kickoffTs(f) > Date.now() && E.kickoffTs(f) <= Date.now() + 72 * 3600000);
+      for (let i = 0; i < up.length; i += 4) {
+        await Promise.allSettled(up.slice(i, i + 4).map(async (f) => {
+          const { home, away } = E.sides(f);
+          const [sqH, sqA] = await Promise.all([P.squad(home.id), P.squad(away.id)]);
+          const vh = E.teamValue(sqH), va = E.teamValue(sqA);
+          if (vh != null || va != null) valMap.set(f.id, [vh, va]);
+        }));
+      }
+    }
+  }
   const needAb = (f, op) => { const a = abMap.get(f.id); return !!(op && a && (!op.ab || op.ab.sig !== a.sig)); };
   const needRef = (f, op) => !!(op && !op.rf && refMap.get(f.id) && refMap.get(f.id).a);
   const isFrozen = (f) => {
@@ -148,6 +164,7 @@ async function buildDay(date, old) {
       ...(extra ? { extra } : {}),
       ...(odds ? { odds } : {}),
       ...(abn && (abn.names.h.length || abn.names.a.length) ? { absent: { src: abn.src, h: abn.names.h, a: abn.names.a } } : {}),
+      ...(valMap.get(f.id) ? { value: valMap.get(f.id) } : {}),
       ...(ref ? { referee: { n: ref.n, g: ref.g, ...(ref.a ? { a: ref.a } : {}) } } : {}),
       home: { name: home.name, logo: home.image_path || '', form: formStr(fh), id: home.id },
       away: { name: away.name, logo: away.image_path || '', form: formStr(fa), id: away.id },

@@ -194,7 +194,7 @@ let ctxDirty = false;
 // MODO=resultados: execução leve (só marcadores e ✔/✖ de ontem e hoje): sem plantéis, lesões, onze, árbitro, classificações nem odds novas
 const LIGHT = process.env.MODO === 'resultados';
 const B = (name, def) => (LIGHT ? 0 : Number(process.env[name]) || def);
-const bud = { sq: B('SQUAD_BUDGET', 40), inj: B('INJURY_BUDGET', 60), lu: process.env.LINEUPS === '0' ? 0 : B('LINEUP_BUDGET', 40) }; // onze confirmado: ligado (LINEUPS=0 desliga)
+const bud = { sq: B('SQUAD_BUDGET', 80), inj: B('INJURY_BUDGET', 60), lu: process.env.LINEUPS === '0' ? 0 : B('LINEUP_BUDGET', 40) }; // onze confirmado: ligado (LINEUPS=0 desliga)
 const SQ_TTL = 7 * 86400000, INJ_TTL = 24 * 3600000, LU_TTL = 20 * 60000;
 const loadCtxCache = (obj) => { for (const k of ['sq', 'inj', 'lu']) for (const [id, v] of Object.entries((obj && obj[k]) || {})) ctx[k].set(id, v); };
 const dumpCtxCache = () => {

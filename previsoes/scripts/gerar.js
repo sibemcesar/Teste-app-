@@ -23,6 +23,7 @@ function merge(fresh, old) {
     const o = oldById.get(m.id);
     if (!m.absent && o && o.absent && !m.finished) m.absent = o.absent;
     if (!m.referee && o && o.referee) m.referee = o.referee;
+    if (!m.value && o && o.value && !m.finished) m.value = o.value;
     if (!m.odds && o && o.odds) m.odds = o.odds; // odds já guardadas (também as de fecho, depois do apito)
     const started = m.finished || Date.parse(m.startingAt) <= Date.parse(fresh.generatedAt);
     if (o && o.prediction && o.prediction.v === 2 && (!m.prediction || started)) {
