@@ -78,3 +78,11 @@ console.log('\n' + n + ' testes passaram');
   assert(out.some((m) => m.id === 'mt_2') && out.some((m) => m.id === 'mt_3'));
   console.log('ok  merge com mudança de fonte');
 }
+{
+  process.env.STATSAPI_KEY = 'x'; process.env.FOOTBALLDATA_TOKEN = 'y';
+  const day = require('../lib/day');
+  assert(day.keyRefused(Object.assign(new Error('TheStatsAPI respondeu 403 ({"error":{"code":"KEY_REVOKED"}})'), { status: 502, http: 403 })));
+  assert(!day.keyRefused(Object.assign(new Error('TheStatsAPI respondeu 403 (forbidden path)'), { status: 502, http: 403 })));
+  assert(!day.keyRefused(Object.assign(new Error('x'), { status: 502, http: 500 })));
+  console.log('ok  deteção de chave recusada');
+}

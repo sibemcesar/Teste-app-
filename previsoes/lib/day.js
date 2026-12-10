@@ -14,7 +14,7 @@ function provider() {
   for (const [env, mod] of SOURCES) if (process.env[env] && !off.has(mod)) return require(mod);
   throw Object.assign(new Error('Falta STATSAPI_KEY, FOOTBALLDATA_TOKEN ou SPORTMONKS_API_TOKEN (ou todas recusaram a chave)'), { status: 500 });
 }
-const keyRefused = (e) => !!e && (e.status === 401 || (e.status === 403 && /KEY_REVOKED|subscription|invalid.*key|unauthori[sz]ed/i.test(String(e.message))));
+const keyRefused = (e) => { const h = e && (e.http || e.status); return h === 401 || (h === 403 && /KEY_REVOKED|subscription|invalid.*key|unauthori[sz]ed/i.test(String(e.message))); };
 async function buildDay(date, old) {
   for (;;) {
     const P = provider();
@@ -190,4 +190,4 @@ async function buildDayWith(P, date, old) {
   return { date, generatedAt: new Date().toISOString(), fonte: P.name, matches: out };
 }
 
-module.exports = { buildDay, sourceName };
+module.exports = { buildDay, sourceName, keyRefused };
