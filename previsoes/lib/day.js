@@ -6,18 +6,32 @@ const OPT_QUOTA = 0.4;
 // se não existir, usa SPORTMONKS_API_TOKEN (Sportmonks).
 const E = require('./engine');
 
+// Ordem de preferência das fontes. Se a primeira recusar a chave (subscrição acabada, chave revogada), passa à seguinte
+// sozinha, sem parar a app. A TheStatsAPI tem tudo (odds, plantéis, onze); as outras só dão jogos, resultados e forma.
+const SOURCES = [['STATSAPI_KEY', './providers/statsapi'], ['FOOTBALLDATA_TOKEN', './providers/footballdata'], ['SPORTMONKS_API_TOKEN', './providers/sportmonks']];
+const off = new Set();
 function provider() {
-  if (process.env.STATSAPI_KEY) return require('./providers/statsapi');
-  if (process.env.FOOTBALLDATA_TOKEN) return require('./providers/footballdata');
-  if (process.env.SPORTMONKS_API_TOKEN) return require('./providers/sportmonks');
-  throw Object.assign(new Error('Falta STATSAPI_KEY, FOOTBALLDATA_TOKEN ou SPORTMONKS_API_TOKEN'), { status: 500 });
+  for (const [env, mod] of SOURCES) if (process.env[env] && !off.has(mod)) return require(mod);
+  throw Object.assign(new Error('Falta STATSAPI_KEY, FOOTBALLDATA_TOKEN ou SPORTMONKS_API_TOKEN (ou todas recusaram a chave)'), { status: 500 });
+}
+const keyRefused = (e) => !!e && (e.status === 401 || (e.status === 403 && /KEY_REVOKED|subscription|invalid.*key|unauthori[sz]ed/i.test(String(e.message))));
+async function buildDay(date, old) {
+  for (;;) {
+    const P = provider();
+    try { return await buildDayWith(P, date, old); } catch (e) {
+      const mod = (SOURCES.find(([env, m]) => process.env[env] && !off.has(m)) || [])[1];
+      if (!keyRefused(e) || !mod || !SOURCES.some(([env, m]) => m !== mod && process.env[env] && !off.has(m))) throw e;
+      off.add(mod); console.warn(P.name + ' recusou a chave (' + String(e.message).slice(0, 120) + '). A usar a fonte seguinte.');
+    }
+  }
+}
+function sourceName() { try { return provider().name; } catch (e) { return ''; }
 }
 
 const SKIP = new Set(['POSTPONED', 'CANCELLED', 'SUSPENDED', 'POSTP', 'CANCL', 'CANC', 'ABAN', 'PST']);
 
 // old (opcional): dia já guardado. Jogos com previsão v2 não precisam de histórico (a previsão está congelada).
-async function buildDay(date, old) {
-  const P = provider();
+async function buildDayWith(P, date, old) {
   const oldById = new Map(((old && old.matches) || []).map((m) => [m.id, m]));
   const fixtures = await P.listFixtures(date, { old: oldById });
   const out = [];
@@ -173,7 +187,7 @@ async function buildDay(date, old) {
   }
 
   out.sort((a, b) => a.startingAt.localeCompare(b.startingAt));
-  return { date, generatedAt: new Date().toISOString(), matches: out };
+  return { date, generatedAt: new Date().toISOString(), fonte: P.name, matches: out };
 }
 
-module.exports = { buildDay };
+module.exports = { buildDay, sourceName };

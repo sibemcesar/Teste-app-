@@ -58,3 +58,23 @@ test('merge: jogo sem previsão (poucos dados) nunca conta como registado antes'
 });
 
 console.log('\n' + n + ' testes passaram');
+
+// mudança de fonte: mesmo jogo com outro id e outro nome de equipa mantém a previsão congelada; ligas não cobertas ficam
+{
+  const { merge } = require('../scripts/gerar');
+  const t0 = '2026-12-10T15:00:00Z';
+  const pred = { v: 2, rev: 1, best: { pick: 'x' }, scored: null };
+  const old = { date: '2026-12-10', fonte: 'statsapi', matches: [
+    { id: 'mt_1', startingAt: t0, home: { name: 'Tottenham Hotspur', form: ['W'] }, away: { name: 'Manchester City', form: ['L'] }, prediction: pred, preGame: true, finished: false },
+    { id: 'mt_2', startingAt: '2026-12-10T18:00:00Z', home: { name: 'Girabola A' }, away: { name: 'Girabola B' }, finished: false },
+    { id: 'mt_3', startingAt: '2026-12-10T08:00:00Z', home: { name: 'Liga X' }, away: { name: 'Liga Y' }, finished: true } ] };
+  const fresh = { generatedAt: '2026-12-10T12:00:00Z', fonte: 'footballdata', matches: [
+    { id: 77, startingAt: t0, home: { name: 'Tottenham', form: [] }, away: { name: 'Man City', form: [] }, prediction: { v: 2, rev: 8, best: { pick: 'novo' } }, finished: false } ] };
+  const out = merge(fresh, old);
+  assert.strictEqual(out.length, 3);
+  const g = out.find((m) => m.startingAt === t0);
+  assert.strictEqual(g.id, 'mt_1');
+  assert.strictEqual(g.prediction.best.pick, 'novo'); // ainda não começou: a previsão nova substitui
+  assert(out.some((m) => m.id === 'mt_2') && out.some((m) => m.id === 'mt_3'));
+  console.log('ok  merge com mudança de fonte');
+}

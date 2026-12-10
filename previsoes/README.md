@@ -170,3 +170,9 @@ Os cartões, o resumo e as ligas entram com um deslize suave ao mudar de dia, as
 
 ## Área "Grandes"
 O botão **Grandes** (no topo) mistura as ligas e mostra, para os próximos 3 dias, os jogos de equipas **grandes em boa fase**: plantel de valor alto (soma dos 14 jogadores mais valiosos, em M€; três níveis: ≥600, ≥300 e ≥150) e pelo menos 3 vitórias nos últimos 5 jogos. A escolha é a vitória dessa equipa ou, se a vitória tiver menos de 55%, "ela ou empate"; só entra com chance ≥ 60%. A lista vem ordenada da mais segura para a menos. O botão **−/+** escolhe quantos jogos (de 1 a 30) e mostra a chance de acertar todos (produto das chances) e a odd justa; **Adicionar os N melhores ao boletim** junta-os ao boletim. O valor das equipas (`value` em cada jogo) é preenchido pelo gerador completo (1 pedido por equipa, guardado 7 dias; o orçamento de plantéis passou a 80 por execução); a execução leve não faz pedidos novos.
+
+## Troca automática de fonte de dados
+
+A ordem de preferência é TheStatsAPI → football-data.org → Sportmonks (só se o respetivo segredo existir). Se a fonte recusar a chave (subscrição acabada, chave revogada: erro 401 ou 403 `KEY_REVOKED`), a app passa sozinha à seguinte e regista `Fonte usada:` no log; cada ficheiro de dia guarda `fonte`.
+Ao mudar de fonte, os ids e os nomes das equipas diferem: `lib/same.js` reconhece o mesmo jogo (hora ±5 min + nomes parecidos) e mantém o id e a previsão já registada. Jogos de ligas que a nova fonte não cobre ficam como estavam (terminados ou futuros).
+Com o football-data.org há só 10 ligas e não há odds, onze inicial, lesões, árbitro, valor de plantel nem classificação (a área "Grandes" não recebe valores novos). Se a TheStatsAPI voltar a ter plano ativo, é usada de novo automaticamente.

@@ -7,6 +7,7 @@ const path = require('path');
 const E = require('../lib/engine');
 const S = require('../lib/stats');
 const L = require('../lib/learn');
+const { sameGame } = require('../lib/same');
 
 const DATA = path.join(__dirname, '..', 'data');
 const DAY = 86400000;
@@ -18,9 +19,14 @@ function readJson(file) {
 
 // Junta o que veio da API com o que já estava guardado
 function merge(fresh, old) {
-  const oldById = new Map(((old && old.matches) || []).map((m) => [m.id, m]));
-  return fresh.matches.map((m) => {
-    const o = oldById.get(m.id);
+  const oldList = (old && old.matches) || [];
+  const oldById = new Map(oldList.map((m) => [m.id, m]));
+  const diffSource = !!old && (old.fonte || 'statsapi') !== fresh.fonte; // a fonte mudou: os ids e os nomes das equipas já não coincidem
+  const used = new Set();
+  const merged = fresh.matches.map((m) => {
+    let o = oldById.get(m.id);
+    if (!o && diffSource) { o = oldList.find((x) => !used.has(x.id) && sameGame(x, m)); if (o) m.id = o.id; } // mesmo jogo, outra fonte: mantém o id antigo
+    if (o) used.add(o.id);
     if (!m.absent && o && o.absent && !m.finished) m.absent = o.absent;
     if (!m.referee && o && o.referee) m.referee = o.referee;
     if (!m.value && o && o.value && !m.finished) m.value = o.value;
@@ -39,6 +45,12 @@ function merge(fresh, old) {
     }
     return m;
   });
+  if (diffSource) {
+    // jogos de ligas que a nova fonte não cobre: guarda os já terminados (histórico) e os que ainda não começaram
+    for (const o of oldList) if (!used.has(o.id) && (o.finished || Date.parse(o.startingAt) > Date.parse(fresh.generatedAt))) merged.push(o);
+    merged.sort((a, b) => a.startingAt.localeCompare(b.startingAt));
+  }
+  return merged;
 }
 
 const upToDate = (day) => day.matches.every((m) => !m.prediction || (m.prediction.v === 2 && (m.finished || m.prediction.rev === E.REV)));
@@ -57,6 +69,7 @@ async function main() {
   const odFile = path.join(DATA, 'odds-jogos.json');
   const clFile = path.join(DATA, 'classificacoes.json'), arFile = path.join(DATA, 'arbitros.json'), ctxFile = path.join(DATA, 'contexto.json');
   if (prov) { prov.loadXgCache(readJson(xgFile)); prov.loadStatsCache(readJson(stFile)); if (prov.loadOddsCache) prov.loadOddsCache(readJson(odFile)); if (prov.loadStandingsCache) prov.loadStandingsCache(readJson(clFile)); if (prov.loadRefereeCache) prov.loadRefereeCache(readJson(arFile)); if (prov.loadCtxCache) prov.loadCtxCache(readJson(ctxFile)); }
+  let srcUsed = '';
   const leaguesSeen = new Map(); // ligas com jogos por acontecer (hoje e seguintes): classificação
   // parâmetros aprendidos (se já houver e tiverem passado a validação)
   const modelFile = path.join(DATA, 'modelo.json');
@@ -101,12 +114,13 @@ async function main() {
     }
     try {
       const fresh = await buildDay(date, old);
+      if (fresh.fonte !== srcUsed) { srcUsed = fresh.fonte; console.log('Fonte usada:', srcUsed); }
       fresh.matches = merge(fresh, old);
       if (i <= 0) for (const m of fresh.matches) if (!m.finished && m.leagueId && m.seasonId) leaguesSeen.set(m.leagueId, { sid: m.seasonId, name: m.league });
       if (old && JSON.stringify(old.matches) === JSON.stringify(fresh.matches)) {
         console.log(date, 'sem alterações');
       } else {
-        fs.writeFileSync(file, JSON.stringify({ date, generatedAt: fresh.generatedAt, matches: fresh.matches }) + '\n');
+        fs.writeFileSync(file, JSON.stringify({ date, generatedAt: fresh.generatedAt, fonte: fresh.fonte, matches: fresh.matches }) + '\n');
         console.log(date, 'atualizado:', fresh.matches.length, 'jogos');
       }
       ok++;
@@ -118,7 +132,7 @@ async function main() {
   if (prov) {
     const sdump = prov.dumpStatsCache();
     if (sdump && JSON.stringify(sdump) !== JSON.stringify(readJson(stFile))) fs.writeFileSync(stFile, JSON.stringify(sdump) + '\n');
-    if (prov.standings && !LIGHT) {
+    if (prov.standings && !LIGHT && srcUsed === 'statsapi') {
       const q0 = prov.quotaInfo();
       if (!(q0 && q0.limit && q0.remaining < 0.4 * q0.limit)) {
         try { for (const [cid, v] of leaguesSeen) await prov.standings(cid, v.sid, v.name); } catch (e) { console.warn('classificações:', e.message); }
