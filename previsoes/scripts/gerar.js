@@ -129,6 +129,14 @@ async function main() {
       console.error(date, 'erro:', e.message);
     }
   }
+  if (srcUsed === 'footballdata' && !LIGHT) { // classificação e melhores marcadores da fonte gratuita (cache 12 h)
+    try {
+      const fdp = require('../lib/providers/footballdata');
+      const mkFile = path.join(DATA, 'marcadores.json');
+      const r = await fdp.refreshTables(readJson(clFile), readJson(mkFile));
+      if (r.changed) { fs.writeFileSync(clFile, JSON.stringify(r.stand) + '\n'); fs.writeFileSync(mkFile, JSON.stringify(r.scor) + '\n'); console.log('classificações e marcadores atualizados'); }
+    } catch (e) { console.warn('classificações (football-data):', e.message); }
+  }
   if (prov) {
     const sdump = prov.dumpStatsCache();
     if (sdump && JSON.stringify(sdump) !== JSON.stringify(readJson(stFile))) fs.writeFileSync(stFile, JSON.stringify(sdump) + '\n');

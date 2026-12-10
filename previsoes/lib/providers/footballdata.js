@@ -50,7 +50,8 @@ function toFixture(m, comp) {
     id: m.id,
     starting_at: String(m.utcDate || '').replace('T', ' ').replace('Z', ''),
     state: { short_name: finished ? 'FT' : m.status },
-    league: { name: (m.competition && m.competition.name) || (comp && comp.name) || '' },
+    league: { name: (m.competition && m.competition.name) || (comp && comp.name) || '', id: 'fd_' + ((m.competition && m.competition.code) || (comp && comp.code) || '') },
+    season_id: (m.season && m.season.id) ? 'fs_' + m.season.id : undefined,
     participants: [team(m.homeTeam, 'home'), team(m.awayTeam, 'away')],
     scores,
   };
@@ -97,4 +98,42 @@ async function history(teamId) {
   return pool.filter((f) => f.participants.some((p) => p.id === teamId));
 }
 
-module.exports = { name: 'footballdata', listFixtures, history, toFixture };
+// ---------- classificação e melhores marcadores (cache de 12 h, guardada em data/classificacoes.json e data/marcadores.json) ----------
+const TTL = 12 * 3600 * 1000;
+const team = (t) => (t && (t.shortName || t.name)) || '';
+function parseStandings(j) {
+  const tabs = ((j && j.standings) || []).filter((s) => s.type === 'TOTAL' && Array.isArray(s.table));
+  const rows = [];
+  for (const s of tabs) {
+    const g = tabs.length > 1 && s.group ? String(s.group).replace(/^GROUP_/, '') : undefined;
+    for (const r of s.table) rows.push({ ...(g ? { g } : {}), p: r.position, id: r.team && r.team.id, n: team(r.team), mp: r.playedGames, w: r.won, d: r.draw, l: r.lost, gf: r.goalsFor, ga: r.goalsAgainst, pts: r.points });
+  }
+  return rows;
+}
+function parseScorers(j) {
+  return ((j && j.scorers) || []).map((s, i) => ({ p: i + 1, n: (s.player && s.player.name) || '', t: team(s.team), g: s.goals || 0, a: s.assists == null ? null : s.assists, pen: s.penalties == null ? null : s.penalties, mp: s.playedMatches }));
+}
+// Atualiza só o que está desatualizado (≈2 pedidos por competição, 1 a cada 6,5 s). Devolve { stand, scor, changed }.
+async function refreshTables(stand, scor, opts) {
+  const o = opts || {}, now = o.now || Date.now(), ttl = o.ttl || TTL;
+  const comps = (process.env.FD_COMPETITIONS || DEFAULT_COMPS).split(',').map((s) => s.trim()).filter(Boolean);
+  stand = { ...(stand || {}) }; scor = { ...(scor || {}) };
+  let changed = false, first = true;
+  const step = async () => { if (!first) await sleep(pace()); first = false; };
+  for (const c of comps) {
+    const key = 'fd_' + c;
+    if (!(stand[key] && now - stand[key].t < ttl)) {
+      try { await step(); const j = await fdGet(`/competitions/${c}/standings`); const rows = parseStandings(j);
+        if (rows.length) { stand[key] = { t: now, sid: j.season && j.season.id ? 'fs_' + j.season.id : '', name: (j.competition && j.competition.name) || c, rows }; changed = true; } }
+      catch (e) { console.warn('classificação ' + c + ':', e.message); if (e.status === 429) break; }
+    }
+    if (!(scor[key] && now - scor[key].t < ttl)) {
+      try { await step(); const j = await fdGet(`/competitions/${c}/scorers?limit=20`); const rows = parseScorers(j);
+        if (rows.length) { scor[key] = { t: now, name: (j.competition && j.competition.name) || c, rows }; changed = true; } }
+      catch (e) { console.warn('marcadores ' + c + ':', e.message); if (e.status === 429) break; }
+    }
+  }
+  return { stand, scor, changed };
+}
+
+module.exports = { name: 'footballdata', listFixtures, history, toFixture, refreshTables, parseStandings, parseScorers };

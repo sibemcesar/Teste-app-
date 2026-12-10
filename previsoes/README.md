@@ -176,3 +176,6 @@ O botão **Grandes** (no topo) mistura as ligas e mostra, para os próximos 3 di
 A ordem de preferência é TheStatsAPI → football-data.org → Sportmonks (só se o respetivo segredo existir). Se a fonte recusar a chave (subscrição acabada, chave revogada: erro 401 ou 403 `KEY_REVOKED`), a app passa sozinha à seguinte e regista `Fonte usada:` no log; cada ficheiro de dia guarda `fonte`.
 Ao mudar de fonte, os ids e os nomes das equipas diferem: `lib/same.js` reconhece o mesmo jogo (hora ±5 min + nomes parecidos) e mantém o id e a previsão já registada. Jogos de ligas que a nova fonte não cobre ficam como estavam (terminados ou futuros).
 Com o football-data.org há só 10 ligas e não há odds, onze inicial, lesões, árbitro, valor de plantel nem classificação (a área "Grandes" não recebe valores novos). Se a TheStatsAPI voltar a ter plano ativo, é usada de novo automaticamente.
+
+### Classificação e melhores marcadores (football-data.org)
+Quando a fonte é o football-data.org, cada execução completa (não a leve) atualiza, no máximo de 12 em 12 horas, a classificação (`data/classificacoes.json`) e os 20 melhores marcadores (`data/marcadores.json`) das 10 ligas, com chaves `fd_PL`, `fd_PD`, etc. (cerca de 20 pedidos, 6,5 s entre cada). No site, em cada liga, aparecem "Classificação" e "Melhores marcadores".

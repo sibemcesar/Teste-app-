@@ -52,4 +52,15 @@ test('sem halfTime: resultado final existe, intervalo não', () => {
   assert.strictEqual(E.goalsFrom(f, '1ST_HALF'), null);
 });
 
+test('classificação e marcadores', () => {
+  const { parseStandings, parseScorers } = require('../lib/providers/footballdata');
+  const rows = parseStandings({ standings: [{ type: 'TOTAL', table: [{ position: 1, team: { id: 5, shortName: 'Arsenal' }, playedGames: 10, won: 8, draw: 1, lost: 1, goalsFor: 20, goalsAgainst: 5, points: 25 }] }, { type: 'HOME', table: [{ position: 1, team: { id: 9, shortName: 'X' } }] }] });
+  assert.deepStrictEqual(rows, [{ p: 1, id: 5, n: 'Arsenal', mp: 10, w: 8, d: 1, l: 1, gf: 20, ga: 5, pts: 25 }]);
+  const g = parseStandings({ standings: [{ type: 'TOTAL', group: 'GROUP_A', table: [{ position: 1, team: { id: 1, name: 'A' } }] }, { type: 'TOTAL', group: 'GROUP_B', table: [{ position: 1, team: { id: 2, name: 'B' } }] }] });
+  assert.deepStrictEqual(g.map((r) => r.g), ['A', 'B']);
+  const sc = parseScorers({ scorers: [{ player: { name: 'Haaland' }, team: { shortName: 'Man City' }, goals: 12, assists: 3, penalties: null, playedMatches: 14 }] });
+  assert.deepStrictEqual(sc, [{ p: 1, n: 'Haaland', t: 'Man City', g: 12, a: 3, pen: null, mp: 14 }]);
+  assert.strictEqual(toFixture({ id: 1, utcDate: '2026-12-10T15:00:00Z', status: 'TIMED', competition: { code: 'PL', name: 'Premier League' }, season: { id: 2400 }, homeTeam: { id: 1, name: 'A' }, awayTeam: { id: 2, name: 'B' } }).league.id, 'fd_PL');
+});
+
 console.log('\n' + n + ' testes passaram');

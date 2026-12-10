@@ -997,6 +997,21 @@
     return fetch(DATA_BASE + 'classificacoes.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })
       .then(function (j) { STAND = j || {}; return STAND; });
   }
+  var SCOR = null; // data/marcadores.json
+  function loadScor() {
+    if (SCOR) return Promise.resolve(SCOR);
+    if (DEMO) { SCOR = {}; return Promise.resolve(SCOR); }
+    return fetch(DATA_BASE + 'marcadores.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })
+      .then(function (j) { SCOR = j || {}; return SCOR; });
+  }
+  function scorTable(entry, playing) {
+    var h = '<table class="cltb"><tr><th>#</th><th class="t">Jogador</th><th class="t">Equipa</th><th>J</th><th>Golos</th><th>Ass.</th></tr>';
+    entry.rows.forEach(function (r) {
+      h += '<tr' + (playing[plain(r.t)] ? ' class="pl"' : '') + '><td class="p">' + r.p + '</td><td class="t">' + esc(r.n) + '</td><td class="t">' + esc(r.t) + '</td><td>' + (r.mp == null ? '' : r.mp) +
+        '</td><td><b>' + r.g + '</b></td><td>' + (r.a == null ? '–' : r.a) + '</td></tr>';
+    });
+    return h + '</table>';
+  }
   function standTable(entry, playing) {
     var rows = entry.rows, last = null, h = '<table class="cltb"><tr><th>#</th><th class="t">Equipa</th><th>J</th><th>V</th><th>E</th><th>D</th><th>SG</th><th>Pts</th></tr>';
     rows.forEach(function (r) {
@@ -1011,13 +1026,24 @@
     var lid = ms[0] && ms[0].leagueId;
     if (!lid) return '';
     var pl = ms.filter(function (m) { return !m.finished; }).map(function (m) { return plain(m.home.name) + '|' + plain(m.away.name); }).join('|');
-    return '<details class="cl" data-lid="' + esc(lid) + '" data-pl="' + esc(pl) + '"><summary>Classificação</summary><div class="clb"></div></details>';
+    return '<details class="cl" data-lid="' + esc(lid) + '" data-pl="' + esc(pl) + '"><summary>Classificação</summary><div class="clb"></div></details>' +
+      (String(lid).indexOf('fd_') === 0 ? '<details class="cl sc" data-lid="' + esc(lid) + '" data-pl="' + esc(pl) + '"><summary>Melhores marcadores</summary><div class="clb"></div></details>' : '');
   }
   document.addEventListener('toggle', function (ev) {
     var d = ev.target;
     if (!d || !d.classList || !d.classList.contains('cl') || !d.open) return;
     var box = d.querySelector('.clb'); if (!box || box.dataset.done) return;
     box.innerHTML = '<div class="ld"><span class="spin"></span>A carregar…</div>';
+    if (d.classList.contains('sc')) {
+      loadScor().then(function (S) {
+        var e = S[d.getAttribute('data-lid')];
+        if (!e || !e.rows || !e.rows.length) { box.innerHTML = '<p class="note">Marcadores indisponíveis para esta competição.</p>'; return; }
+        var pl = {}; (d.getAttribute('data-pl') || '').split('|').forEach(function (n) { if (n) pl[n] = 1; });
+        box.dataset.done = '1';
+        box.innerHTML = scorTable(e, pl) + '<p class="note">J = jogos, Ass. = assistências. A azul, jogadores de equipas que jogam neste dia.</p>';
+      });
+      return;
+    }
     loadStand().then(function (S) {
       var e = S[d.getAttribute('data-lid')];
       if (!e || !e.rows || !e.rows.length) { box.innerHTML = '<p class="note">Classificação indisponível para esta competição (por exemplo, taças sem tabela, ou ainda não carregada).</p>'; return; }
