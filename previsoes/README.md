@@ -182,3 +182,6 @@ Quando a fonte é o football-data.org, cada execução completa (não a leve) at
 
 ### Confrontos diretos (só recolha)
 Nas execuções completas com football-data.org, para cada jogo futuro ainda sem registo (máx. 25 por execução) guarda-se o histórico entre as duas equipas em `data/h2h.json`. **Ainda não entra no modelo**: serve para, com algumas semanas de jogos terminados, medir se melhora o acerto antes de o ligar.
+
+### Grandes sem valores de plantel
+Como o football-data.org não dá valores de plantel, a área "Grandes" usa uma lista de equipas famosas por escalão (`BIG_TIERS` em `lib/engine.js`: ~900 muito grandes, ~400 grandes, ~200 médias). Se alguma equipa não for reconhecida, acrescenta-se o nome aí. Quando há valor real de plantel (TheStatsAPI), usa-se esse.

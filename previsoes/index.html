@@ -820,7 +820,7 @@
     if (!L.length) h += '<div class="empty" style="padding:20px 10px">Nenhum jogo cumpre estas regras nos próximos 3 dias (ou ainda não há valores de plantel para estes jogos). Experimenta “Médias e grandes”.</div>';
     h += L.map(function (c, i) {
       var inn = slipHas(c.m.id), d = new Date(c.m.startingAt), dia = d.toLocaleDateString('pt-PT', { weekday: 'short', day: 'numeric', month: 'short' });
-      return '<div class="trow' + (i < n ? ' in' : '') + '"><span class="rk">' + (i + 1) + '</span><div class="t"><b>' + esc(c.label) + '</b><small>' + esc(c.m.home.name) + ' vs ' + esc(c.m.away.name) + '</small><small>' + esc(dia) + ' · ' + esc(hhmm(c.m.startingAt)) + ' · ' + esc(c.m.league) + ' · plantel ~' + c.value + ' M€ · ' + c.wins + '/5 vitórias</small></div><span class="pct">' + pct(c.prob) + '</span><button type="button" class="sh' + (inn ? ' on' : '') + '" data-tslip="' + esc(c.m.id) + '">' + (inn ? 'No boletim ✓' : '+ Boletim') + '</button></div>';
+      return '<div class="trow' + (i < n ? ' in' : '') + '"><span class="rk">' + (i + 1) + '</span><div class="t"><b>' + esc(c.label) + '</b><small>' + esc(c.m.home.name) + ' vs ' + esc(c.m.away.name) + '</small><small>' + esc(dia) + ' · ' + esc(hhmm(c.m.startingAt)) + ' · ' + esc(c.m.league) + ' · ' + (c.approx ? 'equipa grande' : 'plantel ~' + c.value + ' M€') + ' · ' + c.wins + '/5 vitórias</small></div><span class="pct">' + pct(c.prob) + '</span><button type="button" class="sh' + (inn ? ' on' : '') + '" data-tslip="' + esc(c.m.id) + '">' + (inn ? 'No boletim ✓' : '+ Boletim') + '</button></div>';
     }).join('');
     $('#view').innerHTML = h;
   }

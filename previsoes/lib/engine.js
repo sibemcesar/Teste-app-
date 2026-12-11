@@ -443,12 +443,23 @@ function teamValue(squad) {
 // Jogos de equipas grandes em boa fase, de todas as ligas misturadas. Uma equipa conta se o plantel vale >= minValue (M€) e tem
 // >= minWins vitórias nos últimos 5 jogos; a escolha é a vitória dela (ou "ela ou empate" quando a vitória é pouco provável).
 // Só entram jogos por começar, com previsão, e a escolha tem de ter chance >= minProb. Ordena da mais segura para a menos.
+// Equipas famosas por escalão (M€ aproximados do plantel), para quando a fonte de dados não dá valores de plantel (football-data.org).
+// Comparação pelo nome inteiro, sem acentos nem maiúsculas; acrescentar nomes alternativos aqui se alguma equipa não for reconhecida.
+const BIG_TIERS = {
+  900: ['real madrid', 'barcelona', 'barca', 'man city', 'manchester city', 'arsenal', 'liverpool', 'chelsea', 'psg', 'paris saint germain', 'paris sg', 'bayern', 'bayern munchen', 'fc bayern munchen', 'bayern munich', 'man united', 'manchester united', 'tottenham', 'tottenham hotspur', 'inter', 'inter milan', 'internazionale'],
+  400: ['atletico madrid', 'atleti', 'club atletico de madrid', 'dortmund', 'borussia dortmund', 'leverkusen', 'bayer 04 leverkusen', 'bayer leverkusen', 'juventus', 'milan', 'ac milan', 'napoli', 'aston villa', 'newcastle', 'newcastle united', 'brighton', 'brighton hove', 'brighton hove albion', 'brighton & hove albion', 'roma', 'as roma', 'atalanta', 'lazio', 'rb leipzig', 'leipzig', 'benfica', 'sporting', 'sporting cp', 'porto', 'fc porto', 'villarreal', 'real sociedad', 'athletic club', 'athletic bilbao', 'marseille', 'olympique de marseille', 'monaco', 'as monaco', 'lyon', 'olympique lyonnais', 'olympique lyon', 'nottingham forest', 'crystal palace', 'brentford', 'bournemouth', 'afc bournemouth', 'west ham', 'west ham united', 'stuttgart', 'vfb stuttgart', 'eintracht frankfurt', 'frankfurt', 'fiorentina', 'bologna', 'como', 'como 1907', 'ajax', 'afc ajax', 'psv', 'psv eindhoven', 'flamengo', 'palmeiras', 'braga', 'sporting braga', 'sc braga', 'everton', 'wolverhampton', 'wolves', 'fulham'],
+  200: ['feyenoord', 'lille', 'nice', 'lens', 'rc lens', 'real betis', 'betis', 'sevilla', 'valencia', 'girona', 'celta vigo', 'freiburg', 'sc freiburg', 'wolfsburg', 'vfl wolfsburg', 'gladbach', 'm gladbach', 'borussia monchengladbach', 'hoffenheim', 'tsg hoffenheim', 'torino', 'udinese', 'genoa', 'rennes', 'stade rennais', 'botafogo', 'fluminense', 'corinthians', 'sao paulo', 'atletico mineiro', 'gremio', 'cruzeiro', 'internacional', 'santos', 'vasco da gama', 'twente', 'fc twente', 'az', 'az alkmaar', 'leeds united', 'sunderland', 'burnley', 'getafe', 'osasuna', 'espanyol', 'mallorca', 'rayo vallecano', 'celtic', 'rangers', 'galatasaray', 'fenerbahce', 'besiktas', 'club brugge', 'club brugge kv', 'olympiacos', 'red bull bragantino', 'mirassol', 'bahia'],
+};
+const _norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9& ]+/g, ' ').replace(/\s+/g, ' ').trim();
+const TIER_OF = new Map(); for (const [v, names] of Object.entries(BIG_TIERS)) for (const n of names) TIER_OF.set(_norm(n), Number(v));
+const tierValue = (name) => TIER_OF.get(_norm(name)) || 0;
 function bigPicks(matches, o = {}) {
   const minValue = o.minValue == null ? 300 : o.minValue, minWins = o.minWins == null ? 3 : o.minWins, minProb = o.minProb == null ? 0.6 : o.minProb;
   const now = o.now == null ? Date.now() : o.now, horizon = (o.horizonH == null ? 72 : o.horizonH) * 3600000;
   const out = [];
   for (const m of matches || []) {
-    const p = m && m.prediction, v = m && m.value;
+    const p = m && m.prediction; let v = m && m.value, approx = false;
+    if (!Array.isArray(v) && m && m.home && m.away) { const a = tierValue(m.home.name), b = tierValue(m.away.name); if (a || b) { v = [a, b]; approx = true; } } // sem valor de plantel: escalão da equipa famosa
     if (!p || !p.groups || !Array.isArray(v) || m.finished) continue;
     const t = Date.parse(m.startingAt);
     if (!(t > now && t <= now + horizon)) continue;
@@ -464,7 +475,7 @@ function bigPicks(matches, o = {}) {
       if (win && win.p >= 0.55) pick = { id: side === 'h' ? '1x2:1' : '1x2:2', prob: win.p, label: team.name + ' vence' };
       else if (dc && dc.p >= minProb) pick = { id: side === 'h' ? 'dc:1X' : 'dc:X2', prob: dc.p, label: team.name + ' ou empate' };
       if (!pick || pick.prob < minProb) continue;
-      const c = { m, side, team: team.name, opp: opp.name, value: val, wins, ...pick };
+      const c = { m, side, team: team.name, opp: opp.name, value: val, approx, wins, ...pick };
       if (!best || c.prob > best.prob) best = c;
     }
     if (best) out.push(best);
@@ -743,7 +754,7 @@ function comboSuggest(J0, perBand = 2, X) {
 const API = {
   DEFAULTS, REV, setParams, getParams,
   goalsFrom, sides, isFinished, kickoffTs, formOf, teamRatings, adjustForm, expectedGoals, joint,
-  evaluate, toResult, buildPrediction, marketGoals, teamValue, bigPicks, rescore, confidence, GROUPS, COUNT_GROUPS, countJoint, comboProb, comboSuggest, nbPmf, cparams, COUNT, applyRef, absence, applyAbs,
+  evaluate, toResult, buildPrediction, marketGoals, teamValue, bigPicks, tierValue, rescore, confidence, GROUPS, COUNT_GROUPS, countJoint, comboProb, comboSuggest, nbPmf, cparams, COUNT, applyRef, absence, applyAbs,
 };
 // Node (gerador e testes) e navegador (o site usa o mesmo motor no construtor de aposta)
 if (typeof module !== 'undefined' && module.exports) module.exports = API;

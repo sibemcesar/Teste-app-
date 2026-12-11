@@ -313,3 +313,18 @@ console.log('\n' + n + ' testes passaram');
   assert.deepStrictEqual(E.bigPicks([{ ...ms[0], value: undefined }], { now }), [], 'sem valor de plantel: fora');
   console.log('ok - área Grandes: valor da equipa e escolha');
 }
+
+// Grandes sem valores de plantel (football-data.org): escalão por nome da equipa
+{
+  const assert2 = require('assert');
+  assert2.strictEqual(E.tierValue('PSG'), 900);
+  assert2.strictEqual(E.tierValue('Paris FC'), 0);
+  assert2.strictEqual(E.tierValue('Man City'), 900);
+  assert2.strictEqual(E.tierValue('Atlético Madrid'), 400);
+  const g = (id, p) => ({ id, label: id, prob: p, hit: null });
+  const m = { id: 9, startingAt: new Date(Date.now() + 5 * 3600000).toISOString(), finished: false, home: { name: 'PSG', form: ['V', 'V', 'V', 'E', 'V'] }, away: { name: 'Paris FC', form: ['D', 'D', 'E', 'D', 'V'] },
+    prediction: { groups: [{ key: '1x2', options: [g('1x2:1', 0.72), g('1x2:X', 0.18), g('1x2:2', 0.1)] }, { key: 'dc', options: [g('dc:1X', 0.9), g('dc:X2', 0.28)] }] } };
+  const r = E.bigPicks([m], { minValue: 600 });
+  assert2.strictEqual(r.length, 1); assert2.strictEqual(r[0].team, 'PSG'); assert2.strictEqual(r[0].approx, true);
+  console.log('ok  Grandes por escalão de equipa famosa');
+}
