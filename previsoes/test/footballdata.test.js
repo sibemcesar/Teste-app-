@@ -63,4 +63,10 @@ test('classificação e marcadores', () => {
   assert.strictEqual(toFixture({ id: 1, utcDate: '2026-12-10T15:00:00Z', status: 'TIMED', competition: { code: 'PL', name: 'Premier League' }, season: { id: 2400 }, homeTeam: { id: 1, name: 'A' }, awayTeam: { id: 2, name: 'B' } }).league.id, 'fd_PL');
 });
 
+test('confrontos diretos (recolha)', () => {
+  const { parseH2h } = require('../lib/providers/footballdata');
+  const r = parseH2h({ aggregates: { numberOfMatches: 2, totalGoals: 5, homeTeam: { wins: 1, draws: 0 }, awayTeam: { wins: 1 } }, matches: [{ utcDate: '2026-01-05T15:00:00Z', homeTeam: { shortName: 'A' }, awayTeam: { shortName: 'B' }, score: { fullTime: { home: 2, away: 1 } } }, { utcDate: '2025-05-05T15:00:00Z', homeTeam: { shortName: 'B' }, awayTeam: { shortName: 'A' }, score: { fullTime: { home: null, away: null } } }] });
+  assert.deepStrictEqual(r, { n: 2, hw: 1, d: 0, aw: 1, goals: 5, games: [{ d: '2026-01-05', h: 'A', a: 'B', sh: 2, sa: 1 }] });
+});
+
 console.log('\n' + n + ' testes passaram');

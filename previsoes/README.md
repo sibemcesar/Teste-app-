@@ -179,3 +179,6 @@ Com o football-data.org há só 10 ligas e não há odds, onze inicial, lesões,
 
 ### Classificação e melhores marcadores (football-data.org)
 Quando a fonte é o football-data.org, cada execução completa (não a leve) atualiza, no máximo de 12 em 12 horas, a classificação (`data/classificacoes.json`) e os 20 melhores marcadores (`data/marcadores.json`) das 10 ligas, com chaves `fd_PL`, `fd_PD`, etc. (cerca de 20 pedidos, 6,5 s entre cada). No site, em cada liga, aparecem "Classificação" e "Melhores marcadores".
+
+### Confrontos diretos (só recolha)
+Nas execuções completas com football-data.org, para cada jogo futuro ainda sem registo (máx. 25 por execução) guarda-se o histórico entre as duas equipas em `data/h2h.json`. **Ainda não entra no modelo**: serve para, com algumas semanas de jogos terminados, medir se melhora o acerto antes de o ligar.

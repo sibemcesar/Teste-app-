@@ -136,4 +136,27 @@ async function refreshTables(stand, scor, opts) {
   return { stand, scor, changed };
 }
 
-module.exports = { name: 'footballdata', listFixtures, history, toFixture, refreshTables, parseStandings, parseScorers };
+// ---------- confrontos diretos: só RECOLHA (guardados em data/h2h.json; ainda não entram no modelo) ----------
+function parseH2h(j) {
+  const a = (j && j.aggregates) || {}, ms = ((j && j.matches) || []).slice(0, 10);
+  const games = ms.map((m) => { const ft = (m.score && m.score.fullTime) || {}; return { d: String(m.utcDate || '').slice(0, 10), h: team(m.homeTeam), a: team(m.awayTeam), sh: ft.home, sa: ft.away }; })
+    .filter((g) => g.sh != null && g.sa != null);
+  return { n: a.numberOfMatches || games.length, hw: a.homeTeam ? a.homeTeam.wins : null, d: a.homeTeam ? a.homeTeam.draws : null, aw: a.awayTeam ? a.awayTeam.wins : null, goals: a.totalGoals == null ? null : a.totalGoals, games };
+}
+// Para cada jogo futuro ainda sem registo, pede o histórico entre as duas equipas (no máximo `max` por execução).
+async function collectH2h(cache, upcoming, max) {
+  cache = { ...(cache || {}) };
+  let n = 0, changed = false;
+  for (const m of upcoming) {
+    if (cache[m.id] || n >= (max || 25)) continue;
+    try {
+      if (n) await sleep(pace());
+      n++;
+      const h = parseH2h(await fdGet(`/matches/${m.id}/head2head?limit=10`));
+      cache[m.id] = { t: Date.now(), start: m.startingAt, home: m.home, away: m.away, lg: m.league, ...h }; changed = true;
+    } catch (e) { console.warn('h2h ' + m.id + ':', e.message); if (e.status === 429 || /403|404/.test(e.message)) break; }
+  }
+  return { cache, changed, n };
+}
+
+module.exports = { name: 'footballdata', listFixtures, history, toFixture, refreshTables, parseStandings, parseScorers, parseH2h, collectH2h };

@@ -70,6 +70,7 @@ async function main() {
   const clFile = path.join(DATA, 'classificacoes.json'), arFile = path.join(DATA, 'arbitros.json'), ctxFile = path.join(DATA, 'contexto.json');
   if (prov) { prov.loadXgCache(readJson(xgFile)); prov.loadStatsCache(readJson(stFile)); if (prov.loadOddsCache) prov.loadOddsCache(readJson(odFile)); if (prov.loadStandingsCache) prov.loadStandingsCache(readJson(clFile)); if (prov.loadRefereeCache) prov.loadRefereeCache(readJson(arFile)); if (prov.loadCtxCache) prov.loadCtxCache(readJson(ctxFile)); }
   let srcUsed = '';
+  const upcoming = [];
   const leaguesSeen = new Map(); // ligas com jogos por acontecer (hoje e seguintes): classificação
   // parâmetros aprendidos (se já houver e tiverem passado a validação)
   const modelFile = path.join(DATA, 'modelo.json');
@@ -116,6 +117,7 @@ async function main() {
       const fresh = await buildDay(date, old);
       if (fresh.fonte !== srcUsed) { srcUsed = fresh.fonte; console.log('Fonte usada:', srcUsed); }
       fresh.matches = merge(fresh, old);
+      if (i >= 0) for (const m of fresh.matches) if (!m.finished && Date.parse(m.startingAt) > Date.now()) upcoming.push({ id: m.id, startingAt: m.startingAt, home: m.home.name, away: m.away.name, league: m.league });
       if (i <= 0) for (const m of fresh.matches) if (!m.finished && m.leagueId && m.seasonId) leaguesSeen.set(m.leagueId, { sid: m.seasonId, name: m.league });
       if (old && JSON.stringify(old.matches) === JSON.stringify(fresh.matches)) {
         console.log(date, 'sem alterações');
@@ -134,6 +136,12 @@ async function main() {
       const fdp = require('../lib/providers/footballdata');
       const mkFile = path.join(DATA, 'marcadores.json');
       const r = await fdp.refreshTables(readJson(clFile), readJson(mkFile));
+      try {
+        const h2f = path.join(DATA, 'h2h.json');
+        await new Promise((res) => setTimeout(res, 6500));
+        const h = await fdp.collectH2h(readJson(h2f), upcoming.filter((u) => typeof u.id === 'number'), 25);
+        if (h.changed) { fs.writeFileSync(h2f, JSON.stringify(h.cache) + '\n'); console.log('confrontos diretos recolhidos:', h.n, 'pedidos'); }
+      } catch (e) { console.warn('confrontos diretos:', e.message); }
       if (r.changed) { fs.writeFileSync(clFile, JSON.stringify(r.stand) + '\n'); fs.writeFileSync(mkFile, JSON.stringify(r.scor) + '\n'); console.log('classificações e marcadores atualizados'); }
     } catch (e) { console.warn('classificações (football-data):', e.message); }
   }
