@@ -79,6 +79,24 @@ function loadPool() {
         }
         if (i < comps.length - 1) await sleep(pace());
       }
+      try { // a lista da época pode vir com estados antigos: pede também os jogos de ontem a amanhã (1 pedido) e usa essa versão, mais fresca
+        await sleep(pace());
+        const day = (k) => new Date(Date.now() + k * 86400000).toISOString().slice(0, 10);
+        const j = await fdGet(`/matches?dateFrom=${day(-1)}&dateTo=${day(1)}`);
+        const byId = new Map(all.map((f, i) => [f.id, i])), st = {};
+        let upd = 0, fin = 0;
+        for (const m of j.matches || []) {
+          if (!m.homeTeam || !m.homeTeam.id || !m.awayTeam || !m.awayTeam.id) continue;
+          st[m.status] = (st[m.status] || 0) + 1;
+          const f = toFixture(m, m.competition), i = byId.get(f.id);
+          if (i == null) continue;
+          if (all[i].state.short_name !== f.state.short_name) upd++;
+          if (f.state.short_name === 'FT' && all[i].state.short_name !== 'FT') fin++;
+          if (all[i].state.short_name === 'FT' && f.state.short_name !== 'FT') continue; // um terminado não volta atrás
+          all[i] = f;
+        }
+        console.log('football-data.org /matches (ontem a amanhã):', JSON.stringify(st), '| estados diferentes da época:', upd, '| terminados a mais:', fin);
+      } catch (e) { console.warn('football-data.org /matches:', e.message); }
       { // diagnóstico: estados dos jogos de ontem e de hoje
         const d0 = Date.now() - 36 * 3600000, d1 = Date.now(), st = {};
         for (const f of all) { const t = Date.parse(f.starting_at.replace(' ', 'T') + 'Z'); if (t >= d0 && t <= d1) st[f.state.short_name] = (st[f.state.short_name] || 0) + 1; }
