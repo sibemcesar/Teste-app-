@@ -18,6 +18,7 @@ function readJson(file) {
 }
 
 // Junta o que veio da API com o que já estava guardado
+let reverted = 0;
 function merge(fresh, old) {
   const oldList = (old && old.matches) || [];
   const oldById = new Map(oldList.map((m) => [m.id, m]));
@@ -27,6 +28,7 @@ function merge(fresh, old) {
     let o = oldById.get(m.id);
     if (!o && diffSource) { o = oldList.find((x) => !used.has(x.id) && sameGame(x, m)); if (o) m.id = o.id; } // mesmo jogo, outra fonte: mantém o id antigo
     if (o) used.add(o.id);
+    if (o && o.finished && !m.finished && o.score) { reverted++; return o; } // um jogo terminado nunca volta a "por jogar" (a fonte grátis às vezes devolve estados antigos)
     if (!m.absent && o && o.absent && !m.finished) m.absent = o.absent;
     if (!m.referee && o && o.referee) m.referee = o.referee;
     if (!m.value && o && o.value && !m.finished) m.value = o.value;
@@ -50,6 +52,7 @@ function merge(fresh, old) {
     for (const o of oldList) if (!used.has(o.id) && (o.finished || Date.parse(o.startingAt) > Date.parse(fresh.generatedAt))) merged.push(o);
     merged.sort((a, b) => a.startingAt.localeCompare(b.startingAt));
   }
+  if (reverted) { console.log('estado "terminado" mantido em', reverted, 'jogos (a fonte devolveu "por jogar")'); reverted = 0; }
   return merged;
 }
 

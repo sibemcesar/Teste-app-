@@ -86,3 +86,14 @@ console.log('\n' + n + ' testes passaram');
   assert(!day.keyRefused(Object.assign(new Error('x'), { status: 502, http: 500 })));
   console.log('ok  deteção de chave recusada');
 }
+
+// um jogo já terminado não volta a "por jogar"
+{
+  const { merge } = require('../scripts/gerar');
+  const t0 = '2026-12-11T19:30:00Z';
+  const old = { fonte: 'footballdata', matches: [{ id: 5, startingAt: t0, home: { name: 'A', form: [] }, away: { name: 'B', form: [] }, finished: true, score: { home: 2, away: 1 }, prediction: { v: 2, rev: 8 } }] };
+  const fresh = { generatedAt: '2026-12-12T14:00:00Z', fonte: 'footballdata', matches: [{ id: 5, startingAt: t0, home: { name: 'A', form: [] }, away: { name: 'B', form: [] }, finished: false, score: null }] };
+  const out = merge(fresh, old);
+  assert.strictEqual(out[0].finished, true); assert.deepStrictEqual(out[0].score, { home: 2, away: 1 });
+  console.log('ok  jogo terminado não regride');
+}

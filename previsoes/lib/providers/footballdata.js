@@ -79,6 +79,11 @@ function loadPool() {
         }
         if (i < comps.length - 1) await sleep(pace());
       }
+      { // diagnóstico: estados dos jogos de ontem e de hoje
+        const d0 = Date.now() - 36 * 3600000, d1 = Date.now(), st = {};
+        for (const f of all) { const t = Date.parse(f.starting_at.replace(' ', 'T') + 'Z'); if (t >= d0 && t <= d1) st[f.state.short_name] = (st[f.state.short_name] || 0) + 1; }
+        console.log('football-data.org estados (últimas 36 h):', JSON.stringify(st));
+      }
       if (!all.length) throw Object.assign(new Error('football-data.org: nenhuma competição carregada (' + errors.join('; ') + ')'), { status: 502 });
       if (errors.length) console.warn('football-data.org: competições ignoradas: ' + errors.join('; '));
       return all;
