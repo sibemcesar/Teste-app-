@@ -1,5 +1,9 @@
 name: Teste de janela de jogos
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      janelas: { description: 'jogos passados a testar (separados por vírgula)', default: '3,4,5,6,8,10,12' }
+      decaimentos: { description: 'decaimentos a testar', default: '0.7,0.85,0.95,1' }
 jobs:
   janela:
     runs-on: ubuntu-latest
@@ -11,4 +15,6 @@ jobs:
         working-directory: previsoes
         env:
           FOOTBALLDATA_TOKEN: ${{ secrets.FOOTBALLDATA_TOKEN }}
+          JANELAS: ${{ inputs.janelas }}
+          DECAIMENTOS: ${{ inputs.decaimentos }}
         run: node scripts/janela.js

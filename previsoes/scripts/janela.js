@@ -34,7 +34,7 @@ const FD = require('../lib/providers/footballdata');
   const base = run(6, 0.85);
   console.log('referência (6 jogos, decaimento 0,85): jogos avaliados', base.n, 'log-verosimilhança média', base.ll.toFixed(4));
   console.log('jogos | decaimento | log-verosim. | ganho vs referência (± erro-padrão) | erro dos golos totais');
-  for (const w of [3, 4, 5, 6, 8, 10, 12]) for (const d of [0.7, 0.85, 0.95, 1]) {
+  for (const w of (process.env.JANELAS || "3,4,5,6,8,10,12").split(",").map(Number)) for (const d of (process.env.DECAIMENTOS || "0.7,0.85,0.95,1").split(",").map(Number)) {
     const r = run(w, d), diff = r.per.map((x, i) => x - base.per[i]);
     const m = diff.reduce((a, b) => a + b, 0) / diff.length, se = Math.sqrt(diff.reduce((a, b) => a + (b - m) ** 2, 0) / (diff.length - 1) / diff.length);
     console.log(String(w).padStart(5), String(d).padStart(10), r.ll.toFixed(4).padStart(14), ((m >= 0 ? '+' : '') + m.toFixed(4) + ' ± ' + se.toFixed(4)).padStart(32), r.rmse.toFixed(3).padStart(10));
