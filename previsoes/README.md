@@ -188,3 +188,6 @@ Como o football-data.org não dá valores de plantel, a área "Grandes" usa uma 
 
 ### Resultado de cada jogo da forma
 Cada equipa guarda em `last` os seus últimos 5 jogos (data, adversário, casa/fora, resultado e intervalo). No site, tocar numa letra V/E/D da forma abre uma janela com esse resultado. Jogos antigos, gerados antes desta função, mostram as letras sem toque.
+
+### Equipas que o modelo mais acerta
+No Desempenho, a lista "Equipas que o modelo mais acerta" (e as 8 mais difíceis) usa o acerto da dica principal nos jogos de cada equipa, só com dicas registadas antes do jogo e equipas com 4 ou mais jogos.

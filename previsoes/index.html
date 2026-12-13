@@ -1003,6 +1003,13 @@
             '<span class="r">' + pct1(g.avgProb) + ' → ' + pct1(rt) + '</span></div>'; }).join('') + '<p>Média de todas as opções do mercado: previsto → real.</p></div>';
         if (S.leagues.length) html += '<div class="pbox"><h3>Por liga (dica principal)</h3>' + S.leagues.map(function (l) {
           return '<div class="prow" style="grid-template-columns:1fr 80px"><span>' + esc(l.league) + '</span><span class="r">' + l.hits + '/' + l.n + ' · ' + pct1(l.hits / l.n) + '</span></div>'; }).join('') + '</div>';
+        if (S.teams && S.teams.length) {
+          var tl = S.teams, row = function (t) { return '<div class="prow" style="grid-template-columns:1fr 96px"><span>' + esc(t.team) + '</span><span class="r">' + t.hits + '/' + t.n + ' · ' + pct1(t.hits / t.n) + '</span></div>'; };
+          html += '<div class="pbox"><h3>Equipas que o modelo mais acerta</h3>' + tl.slice(0, 15).map(row).join('') +
+            '<p>Só equipas com 4 ou mais jogos com dica registada antes do jogo. É a dica principal de cada jogo dessa equipa.</p></div>';
+          if (tl.length > 15) html += '<div class="pbox"><h3>Equipas mais difíceis de prever</h3>' + tl.slice(-8).reverse().map(row).join('') +
+            '<p>Com poucos jogos, a sorte pesa muito: não uses isto como regra.</p></div>';
+        }
         $('#view').innerHTML = html + modelBox(model);
       }
       $('#view').querySelectorAll('.seg button').forEach(function (b) { b.addEventListener('click', function () { perfMode = b.dataset.m; showStats(); }); });

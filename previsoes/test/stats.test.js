@@ -12,3 +12,11 @@ assert.strictEqual(s.pre.leagues[0].league, 'A');
 assert.strictEqual(s.pre.groups[0].n, 4, "'void' e null não contam"); // 2 opções válidas × 2 jogos
 const b65 = s.pre.bins.find((x) => x.from === 0.6); assert.strictEqual(b65.n, 2); assert.strictEqual(b65.hits, 2);
 console.log('ok - desempenho: contagens, só v2 terminados, void/null fora, pré vs todos');
+
+{
+  const S = require('../lib/stats');
+  const mk = (h, hit) => ({ league: 'L', home: { name: h }, away: { name: 'Z' }, prediction: { best: { prob: 0.6, hit }, groups: [] } });
+  const r = S.summarize([mk('A', true), mk('A', true), mk('A', true), mk('A', true), mk('B', false), mk('B', true), mk('B', false), mk('B', false)]);
+  require('assert').deepStrictEqual(r.teams.map((t) => t.team + ':' + t.hits + '/' + t.n), ['A:4/4', 'Z:5/8', 'B:1/4']);
+  console.log('ok  equipas por acerto');
+}

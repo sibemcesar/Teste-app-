@@ -7,7 +7,7 @@ const isBool = (h) => h === true || h === false;
 
 function summarize(matches) {
   const best = { n: 0, hits: 0, probSum: 0 };
-  const leagues = new Map(), groups = new Map();
+  const leagues = new Map(), groups = new Map(), teams = new Map();
   const bins = BINS.map(([a, b]) => ({ from: a, to: Math.min(b, 1), n: 0, hits: 0, probSum: 0 }));
 
   for (const m of matches) {
@@ -16,6 +16,11 @@ function summarize(matches) {
       best.n++; best.probSum += p.best.prob; if (p.best.hit) best.hits++;
       const L = leagues.get(m.league || 'Outras ligas') || { league: m.league || 'Outras ligas', n: 0, hits: 0 };
       L.n++; if (p.best.hit) L.hits++; leagues.set(L.league, L);
+      for (const t of [m.home && m.home.name, m.away && m.away.name]) { // equipas: acerto da dica principal nos jogos delas
+        if (!t) continue;
+        const T = teams.get(t) || { team: t, n: 0, hits: 0 };
+        T.n++; if (p.best.hit) T.hits++; teams.set(t, T);
+      }
     }
     for (const g of p.groups || []) {
       const G = groups.get(g.key) || { key: g.key, label: g.label, n: 0, hits: 0, probSum: 0 };
@@ -33,6 +38,8 @@ function summarize(matches) {
     games: matches.length,
     best: { n: best.n, hits: best.hits, avgProb: best.n ? r(best.probSum / best.n) : null },
     leagues: [...leagues.values()].sort((a, b) => b.n - a.n),
+    // equipas com pelo menos 4 jogos: melhor acerto primeiro (desempate: mais jogos)
+    teams: [...teams.values()].filter((t) => t.n >= 4).sort((a, b) => b.hits / b.n - a.hits / a.n || b.n - a.n).slice(0, 200),
     groups: [...groups.values()].filter((g) => g.n).map((g) => ({ key: g.key, label: g.label, n: g.n, hits: g.hits, avgProb: r(g.probSum / g.n) })),
     bins: bins.filter((b) => b.n).map((b) => ({ from: b.from, to: b.to, n: b.n, hits: b.hits, avgProb: r(b.probSum / b.n) })),
   };
