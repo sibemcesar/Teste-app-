@@ -15,6 +15,8 @@ const DEFAULTS = Object.freeze({
   half1Share: 0.45, // fração dos golos que acontecem na 1.ª parte
   leagueAvg: 1.35, // média de golos por equipa
   xgWeight: 0.5, // peso do xG da época (estatísticas dos jogos) face aos golos recentes, quando há xG das duas equipas
+  goalVar: 0, // jogos com golos a mais ou a menos do que a média (caudas mais pesadas que a Poisson): 0 = Poisson pura. Aprendido (lib/learn.js)
+  goalMul: 1, // escala os golos esperados (corrige um viés geral); aprendido
   dcRho: 0, // Dixon-Coles: <0 = mais 0-0 e 1-1, menos 1-0 e 0-1. Fica em 0 até o modelo provar, com os resultados, que ajuda (lib/learn.js)
   adjStrength: 1, // 0 = ignora a qualidade dos adversários, 1 = ajuste completo pelos ratings das equipas
   absAtt: 0, // peso das ausências de ataque (valor de mercado dos avançados/médios que não jogam ÷ valor do núcleo do plantel). 0 até o modelo provar que ajuda
@@ -184,19 +186,25 @@ function expectedGoals(formHome, formAway, league, xs) {
 }
 
 // Distribuição conjunta: lista de {h, a, h1, a1, p} = golos finais e ao intervalo de cada equipa
-function joint(lh, la, share = PARAMS.half1Share, shift = PARAMS.bttsShift, rho = PARAMS.dcRho) {
-  const A1 = pmf(lh * share, N), B1 = pmf(la * share, N);
-  const A2 = pmf(lh * (1 - share), N), B2 = pmf(la * (1 - share), N);
-  const J = [];
+// Multiplicadores da mistura de intensidade (média 1, variância gv): 3 pontos com pesos 1/6, 2/3, 1/6
+const mixOf = (gv) => (gv > 0 ? [[1 - Math.sqrt(3 * Math.min(gv, 0.3)), 1 / 6], [1, 2 / 3], [1 + Math.sqrt(3 * Math.min(gv, 0.3)), 1 / 6]] : [[1, 1]]);
+function joint(lh, la, share = PARAMS.half1Share, shift = PARAMS.bttsShift, rho = PARAMS.dcRho, gv = PARAMS.goalVar, gm = PARAMS.goalMul) {
+  if (gm && gm !== 1) { lh *= gm; la *= gm; }
+  const J = [], mix = mixOf(gv), first = mix[0][0];
   let tot = 0;
-  for (let h1 = 0; h1 <= N; h1++) {
-    for (let a1 = 0; a1 <= N; a1++) {
-      const p1 = A1[h1] * B1[a1];
-      for (let h2 = 0; h2 <= N; h2++) {
-        for (let a2 = 0; a2 <= N; a2++) {
-          const p = p1 * A2[h2] * B2[a2];
-          J.push({ h: h1 + h2, a: a1 + a2, h1, a1, p });
-          tot += p;
+  for (const [nu, w] of mix) {
+    const A1 = pmf(lh * nu * share, N), B1 = pmf(la * nu * share, N);
+    const A2 = pmf(lh * nu * (1 - share), N), B2 = pmf(la * nu * (1 - share), N);
+    let k = 0;
+    for (let h1 = 0; h1 <= N; h1++) {
+      for (let a1 = 0; a1 <= N; a1++) {
+        const p1 = A1[h1] * B1[a1] * w;
+        for (let h2 = 0; h2 <= N; h2++) {
+          for (let a2 = 0; a2 <= N; a2++) {
+            const p = p1 * A2[h2] * B2[a2];
+            if (nu === first) J.push({ h: h1 + h2, a: a1 + a2, h1, a1, p }); else J[k].p += p;
+            k++; tot += p;
+          }
         }
       }
     }
@@ -772,7 +780,7 @@ function comboSuggest(J0, perBand = 2, X) {
 
 const API = {
   DEFAULTS, REV, setParams, getParams,
-  goalsFrom, sides, isFinished, kickoffTs, formOf, lastGames, teamRatings, adjustForm, expectedGoals, joint,
+  pmf, mixOf, goalsFrom, sides, isFinished, kickoffTs, formOf, lastGames, teamRatings, adjustForm, expectedGoals, joint,
   evaluate, toResult, buildPrediction, marketGoals, teamValue, bigPicks, tierValue, rescore, confidence, GROUPS, COUNT_GROUPS, countJoint, comboProb, comboSuggest, nbPmf, cparams, COUNT, applyRef, absence, applyAbs,
 };
 // Node (gerador e testes) e navegador (o site usa o mesmo motor no construtor de aposta)

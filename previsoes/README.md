@@ -191,3 +191,6 @@ Cada equipa guarda em `last` os seus últimos 5 jogos (data, adversário, casa/f
 
 ### Equipas que o modelo mais acerta
 No Desempenho, a lista "Equipas que o modelo mais acerta" (e as 8 mais difíceis) usa o acerto da dica principal nos jogos de cada equipa, só com dicas registadas antes do jogo e equipas com 4 ou mais jogos.
+
+### Jogos com muitos golos (caudas)
+O modelo aprende `goalVar` (jogos com golos a mais ou a menos do que a Poisson) e `goalMul` (escala dos golos esperados) em `lib/learn.js` (`fitTail`). São ajustes pequenos, adotados quando o ganho nos golos reais passa 1 erro-padrão e reavaliados em cada execução. Com os dados de 13/12: `goalVar` ≈ 0,04 e `goalMul` ≈ 1,02, o que baixa o "menos de 3,5" de um jogo típico em cerca de 1,5 pontos.

@@ -337,3 +337,13 @@ console.log('\n' + n + ' testes passaram');
   require('assert').deepStrictEqual(L, [{ d: '2026-12-02', o: 'C', h: false, s: [0, 0], ht: [0, 0], l: 'Liga' }, { d: '2026-12-01', o: 'B', h: true, s: [2, 1], ht: [1, 0], l: 'Liga' }]);
   console.log('ok  lastGames (resultado de cada jogo recente)');
 }
+
+{ // caudas mais pesadas: mais probabilidade em 0-0 e em 5+ golos, soma continua 1, média igual
+  const a = E.joint(1.5, 1.3, 0.44, 0, 0, 0, 1), b = E.joint(1.5, 1.3, 0.44, 0, 0, 0.1, 1);
+  const s = (J, f) => J.reduce((x, r) => x + (f(r) ? r.p : 0), 0), mean = (J) => J.reduce((x, r) => x + r.p * (r.h + r.a), 0);
+  require('assert').ok(Math.abs(s(b, () => true) - 1) < 1e-9);
+  require('assert').ok(Math.abs(mean(a) - mean(b)) < 0.02);
+  require('assert').ok(s(b, (r) => r.h + r.a >= 5) > s(a, (r) => r.h + r.a >= 5));
+  require('assert').ok(s(b, (r) => r.h + r.a === 0) > s(a, (r) => r.h + r.a === 0));
+  console.log('ok  goalVar: caudas mais pesadas');
+}

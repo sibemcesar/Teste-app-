@@ -252,21 +252,52 @@ function fitRho(days) {
   return { n, rho: used ? Math.round(shrinkTo(best.rho, 0, n, 100) * 1000) / 1000 : 0, gain: Math.round(best.gain * 10000) / 10000, se: Math.round(best.se * 10000) / 10000, used };
 }
 
+// Caudas dos golos: testa escalar os golos esperados (goalMul) e a variância da intensidade (goalVar, jogos com golos a mais ou a menos
+// do que a média). Adota com ganho acima de 1 erro-padrão (ajuste pequeno, reavaliado em cada execução) e encolhe o valor para o neutro com poucos jogos.
+function fitTail(days) {
+  const rows = [];
+  for (const d of days) for (const m of d.matches || []) {
+    const p = m.prediction;
+    if (!m.finished || !m.score || !p || p.v !== 2 || !p.xg) continue;
+    rows.push({ lh: p.xg[0], la: p.xg[1], h: m.score.home, a: m.score.away });
+  }
+  const n = rows.length;
+  if (n < MIN_GAMES) return null;
+  const pm = (l, k) => { let p = Math.exp(-l); for (let i = 1; i <= k; i++) p *= l / i; return p; };
+  const ll = (gv, gm) => rows.map((r) => {
+    let p = 0;
+    for (const [nu, w] of E.mixOf(gv)) p += w * pm(r.lh * gm * nu, r.h) * pm(r.la * gm * nu, r.a);
+    return Math.log(Math.max(p, 1e-9));
+  });
+  const base = ll(0, 1);
+  let best = { gv: 0, gm: 1, gain: 0, se: 0 };
+  for (let a = 0; a <= 8; a++) for (let b = 0; b <= 5; b++) {
+    const gv = a * 0.02, gm = 1 + b * 0.02; if (!gv && gm === 1) continue;
+    const d = ll(gv, gm).map((x, i) => x - base[i]);
+    const gain = mean(d), se = Math.sqrt(d.reduce((s, x) => s + (x - gain) ** 2, 0) / (n - 1) / n);
+    if (gain > best.gain) best = { gv, gm, gain, se };
+  }
+  const used = best.gain > 0.002 && best.gain > 1 * best.se; // exigência menor (1 erro-padrão): o ajuste é pequeno e encolhido, e volta a ser testado em cada execução
+  const r3 = (x) => Math.round(x * 1000) / 1000;
+  return { n, used, gain: r3(best.gain), se: r3(best.se), ...(used ? { goalVar: r3(shrinkTo(best.gv, 0, n, 100)), goalMul: r3(shrinkTo(best.gm, 1, n, 100)) } : {}) };
+}
+
 // golos (validação walk-forward) + correção de "ambas marcam" + Dixon-Coles
 function learn(days, prev) {
   const g = learnGoals(days, prev);
   const b = fitBtts(bttsRows(days));
   const dc = fitRho(days);
+  const tl = fitTail(days);
   const cn = learnCounts(days);
   const ab = fitAbs(days);
   const counts = {};
   for (const sp of ['C', 'K']) { if (cn[sp].used) counts[sp] = cn[sp].params; else if (prev && prev.params && prev.params.counts && prev.params.counts[sp]) counts[sp] = prev.params.counts[sp]; } // sem ganho novo: mantém o que já estava
-  const params = { ...(g.status === 'ativo' && g.params ? g.params : {}), ...(b && b.used ? { bttsShift: b.shift } : {}), ...(dc && dc.used ? { dcRho: dc.rho } : {}), ...(Object.keys(counts).length ? { counts } : {}),
+  const params = { ...(g.status === 'ativo' && g.params ? g.params : {}), ...(b && b.used ? { bttsShift: b.shift } : {}), ...(dc && dc.used ? { dcRho: dc.rho } : {}), ...(tl && tl.used ? { goalVar: tl.goalVar, goalMul: tl.goalMul } : {}), ...(Object.keys(counts).length ? { counts } : {}),
     ...(ab && ab.used ? { absAtt: ab.absAtt, absDef: ab.absDef } : (prev && prev.params && (prev.params.absAtt || prev.params.absDef) ? { absAtt: prev.params.absAtt || 0, absDef: prev.params.absDef || 0 } : {})) };
-  if (!Object.keys(params).length) return { ...g, btts: b, dc, cn, ab };
+  if (!Object.keys(params).length) return { ...g, btts: b, dc, tl, cn, ab };
   const same = prev && prev.status === 'ativo' && JSON.stringify(prev.params) === JSON.stringify(params);
   const reasons = [g.status === 'ativo' ? 'Golos: parâmetros aprendidos e validados.' : null, b && b.used ? 'Ambas marcam: o modelo estava ' + (b.shift < 0 ? 'otimista' : 'pessimista') + ' (z = ' + b.z + ').' : null, dc && dc.used ? 'Resultados baixos (0-0, 1-1): correção aprendida.' : null, cn.C.used ? 'Escanteios: aprendido e validado.' : null, cn.K.used ? 'Cartões: aprendido e validado.' : null, ab && ab.used ? 'Ausências e escalações: aprendido e validado.' : null].filter(Boolean);
-  return { ...g, status: 'ativo', params, version: same ? prev.version : (prev && prev.version || 0) + 1, reason: reasons.join(' '), btts: b, dc, cn, ab };
+  return { ...g, status: 'ativo', params, version: same ? prev.version : (prev && prev.version || 0) + 1, reason: reasons.join(' '), btts: b, dc, tl, cn, ab };
 }
 
-module.exports = { learn, rowsFrom, fit, loglik, bttsRows, fitBtts, fitRho, fitAbs, learnCounts, countRows, MIN_GAMES };
+module.exports = { learn, rowsFrom, fit, loglik, bttsRows, fitBtts, fitRho, fitTail, fitAbs, learnCounts, countRows, MIN_GAMES };
