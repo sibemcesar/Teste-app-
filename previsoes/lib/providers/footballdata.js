@@ -182,4 +182,4 @@ async function collectH2h(cache, upcoming, max) {
   return { cache, changed, n };
 }
 
-module.exports = { name: 'footballdata', listFixtures, history, toFixture, refreshTables, parseStandings, parseScorers, parseH2h, collectH2h };
+module.exports = { name: 'footballdata', loadPool, listFixtures, history, toFixture, refreshTables, parseStandings, parseScorers, parseH2h, collectH2h };

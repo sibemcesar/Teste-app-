@@ -15,6 +15,7 @@ const DEFAULTS = Object.freeze({
   half1Share: 0.45, // fração dos golos que acontecem na 1.ª parte
   leagueAvg: 1.35, // média de golos por equipa
   xgWeight: 0.5, // peso do xG da época (estatísticas dos jogos) face aos golos recentes, quando há xG das duas equipas
+  formDecay: 0.85, // quanto cada jogo mais antigo pesa em relação ao seguinte mais recente
   goalVar: 0, // jogos com golos a mais ou a menos do que a média (caudas mais pesadas que a Poisson): 0 = Poisson pura. Aprendido (lib/learn.js)
   goalMul: 1, // escala os golos esperados (corrige um viés geral); aprendido
   dcRho: 0, // Dixon-Coles: <0 = mais 0-0 e 1-1, menos 1-0 e 0-1. Fica em 0 até o modelo provar, com os resultados, que ajuda (lib/learn.js)
@@ -160,7 +161,7 @@ function expectedGoals(formHome, formAway, league, xs) {
   const wavg = (rows, k) => {
     let s = 0, w = 0;
     rows.forEach((r, i) => {
-      const wt = Math.pow(0.85, i); // jogos mais recentes pesam mais
+      const wt = Math.pow(PARAMS.formDecay || 0.85, i); // jogos mais recentes pesam mais
       s += r[k] * wt;
       w += wt;
     });
