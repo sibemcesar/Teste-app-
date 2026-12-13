@@ -27,7 +27,7 @@ const DEFAULTS = Object.freeze({
   leagues: {}, // média própria de algumas ligas: { "Premier League": 1.5 }
 });
 // REV muda quando o modelo muda de forma: previsões de jogos que ainda não começaram são recalculadas.
-const REV = 8;
+const REV = 9;
 let PARAMS = { ...DEFAULTS };
 const setParams = (p) => { PARAMS = { ...DEFAULTS, ...(p || {}), leagues: { ...((p && p.leagues) || {}) }, counts: { ...((p && p.counts) || {}) } }; };
 const getParams = () => PARAMS;
@@ -565,7 +565,7 @@ function marketGoals(odds) {
 }
 
 // mercados candidatos à dica principal (a mais provável abaixo do teto, para não sair sempre o quase certo)
-const PICK_RE = /^(1x2:[1X2]|dc:(1X|12|X2)|ou:(o|u)(1\.5|2\.5|3\.5|4\.5)|btts:[YN]|(th|ta):(o|u)(0\.5|1\.5))$/;
+const PICK_RE = /^(1x2:[1X2]|dc:(1X|12|X2)|ou:(o|u)(1\.5|2\.5|3\.5|4\.5)|btts:[YN]|(th|ta):(o0\.5|o1\.5|u0\.5))$/; // "menos de 1,5" de uma equipa fica de fora da dica principal: um só golo muda tudo e falhou muito (55% real contra 70% previsto)
 const PICK_CAP = 0.72;
 const PICK_SHORT = { '1x2': 'Resultado', dc: 'Dupla hipótese', ou: 'Golos', btts: 'Ambas marcam', th: 'Golos da casa', ta: 'Golos do visitante' };
 

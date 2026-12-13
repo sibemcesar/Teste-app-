@@ -194,3 +194,6 @@ No Desempenho, a lista "Equipas que o modelo mais acerta" (e as 8 mais difíceis
 
 ### Jogos com muitos golos (caudas)
 O modelo aprende `goalVar` (jogos com golos a mais ou a menos do que a Poisson) e `goalMul` (escala dos golos esperados) em `lib/learn.js` (`fitTail`). São ajustes pequenos, adotados quando o ganho nos golos reais passa 1 erro-padrão e reavaliados em cada execução. Com os dados de 13/12: `goalVar` ≈ 0,04 e `goalMul` ≈ 1,02, o que baixa o "menos de 3,5" de um jogo típico em cerca de 1,5 pontos.
+
+### "Menos de 1,5" de uma equipa
+Deixou de poder ser a dica principal (`PICK_RE`; REV 9): como dica principal acertou 55% contra 70% previsto (ta:u1.5, 22 jogos). Continua nas listas de mercados e no construtor de apostas.
