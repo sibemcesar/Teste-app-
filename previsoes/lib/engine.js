@@ -74,6 +74,25 @@ function formOf(teamId, fixtures, limit = 6) {
     .slice(0, limit);
 }
 
+// Últimos jogos terminados de uma equipa, em formato compacto para mostrar no ecrã (mesma ordem da forma): data, adversário, casa/fora, resultado e intervalo
+function lastGames(teamId, fixtures, limit = 5) {
+  return fixtures
+    .filter(isFinished)
+    .map((f) => {
+      const { home, away } = sides(f);
+      const g = goalsFrom(f);
+      if (!home || !away || !g) return null;
+      const isHome = home.id === teamId;
+      if (!isHome && away.id !== teamId) return null;
+      const h = goalsFrom(f, '1ST_HALF');
+      return { ts: kickoffTs(f), d: new Date(kickoffTs(f)).toISOString().slice(0, 10), o: (isHome ? away : home).name || '', h: isHome, s: isHome ? [g.home, g.away] : [g.away, g.home], ht: h ? (isHome ? [h.home, h.away] : [h.away, h.home]) : null, l: (f.league && f.league.name) || '' };
+    })
+    .filter(Boolean)
+    .sort((x, y) => y.ts - x.ts)
+    .slice(0, limit)
+    .map(({ ts, ...r }) => r);
+}
+
 function pmf(lambda, max) {
   const out = [Math.exp(-lambda)];
   for (let k = 1; k <= max; k++) out.push((out[k - 1] * lambda) / k);
@@ -753,7 +772,7 @@ function comboSuggest(J0, perBand = 2, X) {
 
 const API = {
   DEFAULTS, REV, setParams, getParams,
-  goalsFrom, sides, isFinished, kickoffTs, formOf, teamRatings, adjustForm, expectedGoals, joint,
+  goalsFrom, sides, isFinished, kickoffTs, formOf, lastGames, teamRatings, adjustForm, expectedGoals, joint,
   evaluate, toResult, buildPrediction, marketGoals, teamValue, bigPicks, tierValue, rescore, confidence, GROUPS, COUNT_GROUPS, countJoint, comboProb, comboSuggest, nbPmf, cparams, COUNT, applyRef, absence, applyAbs,
 };
 // Node (gerador e testes) e navegador (o site usa o mesmo motor no construtor de aposta)

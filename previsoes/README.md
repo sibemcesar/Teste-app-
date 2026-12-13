@@ -185,3 +185,6 @@ Nas execuções completas com football-data.org, para cada jogo futuro ainda sem
 
 ### Grandes sem valores de plantel
 Como o football-data.org não dá valores de plantel, a área "Grandes" usa uma lista de equipas famosas por escalão (`BIG_TIERS` em `lib/engine.js`: ~900 muito grandes, ~400 grandes, ~200 médias). Se alguma equipa não for reconhecida, acrescenta-se o nome aí. Quando há valor real de plantel (TheStatsAPI), usa-se esse.
+
+### Resultado de cada jogo da forma
+Cada equipa guarda em `last` os seus últimos 5 jogos (data, adversário, casa/fora, resultado e intervalo). No site, tocar numa letra V/E/D da forma abre uma janela com esse resultado. Jogos antigos, gerados antes desta função, mostram as letras sem toque.

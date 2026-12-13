@@ -328,3 +328,12 @@ console.log('\n' + n + ' testes passaram');
   assert2.strictEqual(r.length, 1); assert2.strictEqual(r[0].team, 'PSG'); assert2.strictEqual(r[0].approx, true);
   console.log('ok  Grandes por escalão de equipa famosa');
 }
+
+{
+  const mkf = (id, h, a, gh, ga, ht) => ({ id, starting_at: '2026-12-0' + id + ' 15:00:00', state: { short_name: 'FT' }, league: { name: 'Liga' },
+    participants: [{ id: h[0], name: h[1], meta: { location: 'home' } }, { id: a[0], name: a[1], meta: { location: 'away' } }],
+    scores: [{ description: 'CURRENT', score: { goals: gh, participant: 'home' } }, { description: 'CURRENT', score: { goals: ga, participant: 'away' } }, { description: '1ST_HALF', score: { goals: ht[0], participant: 'home' } }, { description: '1ST_HALF', score: { goals: ht[1], participant: 'away' } }] });
+  const L = E.lastGames(1, [mkf(1, [1, 'A'], [2, 'B'], 2, 1, [1, 0]), mkf(2, [3, 'C'], [1, 'A'], 0, 0, [0, 0])], 5);
+  require('assert').deepStrictEqual(L, [{ d: '2026-12-02', o: 'C', h: false, s: [0, 0], ht: [0, 0], l: 'Liga' }, { d: '2026-12-01', o: 'B', h: true, s: [2, 1], ht: [1, 0], l: 'Liga' }]);
+  console.log('ok  lastGames (resultado de cada jogo recente)');
+}

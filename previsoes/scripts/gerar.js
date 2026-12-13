@@ -40,6 +40,8 @@ function merge(fresh, old) {
       m.prediction = E.rescore(o.prediction, E.toResult(m.score, m.ht, m.extra));
       m.home.form = o.home.form;
       m.away.form = o.away.form;
+      if (o.home.last) m.home.last = o.home.last;
+      if (o.away.last) m.away.last = o.away.last;
       m.preGame = !!o.preGame;
     } else {
       // primeira vez que vemos este jogo (ou formato antigo): só conta como "antes do jogo" se ainda não começou

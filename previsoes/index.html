@@ -248,6 +248,8 @@
   td.mk{width:22px;text-align:center}
   tr.hi td.n,tr.hi td.pr{font-weight:800}
   .chips{display:flex;gap:4px;margin-top:10px;align-items:center;font-size:12px;color:var(--mut);flex-wrap:wrap}
+  button.chip{border:0;cursor:pointer;padding:0;font-family:inherit}
+  button.chip:active{transform:scale(.9)}
   .chip{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;font-weight:800;font-size:11px;color:#0b0d12}
   .V{background:var(--ok)}.E{background:var(--warn)}.D{background:var(--bad)}
   .empty{text-align:center;color:var(--mut);padding:40px 10px}
@@ -396,10 +398,30 @@
     var img = t.logo ? '<img alt="" loading="lazy" src="' + esc(t.logo) + '" onerror="this.remove()">' : '';
     return '<div class="crest">' + (img || ini) + '</div>';
   }
-  function chips(form) {
+  function chips(form, last, mid, side) {
     if (!form || !form.length) return '<span>sem jogos recentes</span>';
-    return form.map(function (c) { return '<span class="chip ' + esc(c) + '">' + esc(c) + '</span>'; }).join('');
+    return form.map(function (c, i) {
+      if (!last || !last[i]) return '<span class="chip ' + esc(c) + '">' + esc(c) + '</span>';
+      return '<button type="button" class="chip ' + esc(c) + '" data-lg="' + esc(mid) + '|' + side + '|' + i + '" aria-label="Ver resultado do jogo ' + (i + 1) + '">' + esc(c) + '</button>';
+    }).join('');
   }
+  function lgOpen(id) {
+    var p = String(id).split('|'), m = ((cache && cache.d && cache.d.matches) || []).filter(function (x) { return String(x.id) === p[0]; })[0];
+    if (!m) return;
+    var t = p[1] === 'h' ? m.home : m.away, g = t.last && t.last[Number(p[2])]; if (!g) return;
+    var o = document.getElementById('hov');
+    if (!o) { o = document.createElement('div'); o.id = 'hov'; o.className = 'hov'; o.addEventListener('click', function (e) { if (e.target === o || e.target.closest('[data-hclose]')) o.hidden = true; }); document.body.appendChild(o); }
+    var a = g.h ? t.name : g.o, b = g.h ? g.o : t.name, sa = g.h ? g.s[0] : g.s[1], sb = g.h ? g.s[1] : g.s[0];
+    var ht = g.ht ? (g.h ? g.ht[0] + ' – ' + g.ht[1] : g.ht[1] + ' – ' + g.ht[0]) : '';
+    var r = g.s[0] > g.s[1] ? 'Vitória' : g.s[0] === g.s[1] ? 'Empate' : 'Derrota', dd = String(g.d).split('-');
+    o.innerHTML = '<div class="hsheet" role="dialog" aria-label="Resultado do jogo"><h2>' + esc(t.name) + ' · jogo ' + (Number(p[2]) + 1) + ' de ' + t.last.length + '<button type="button" data-hclose aria-label="Fechar">×</button></h2>' +
+      '<div style="text-align:center;margin:10px 0 4px;font-size:15px"><span class="chip ' + (g.s[0] > g.s[1] ? 'V' : g.s[0] === g.s[1] ? 'E' : 'D') + '" style="display:inline-grid;vertical-align:middle">' + (g.s[0] > g.s[1] ? 'V' : g.s[0] === g.s[1] ? 'E' : 'D') + '</span> <b>' + r + '</b></div>' +
+      '<div style="text-align:center;font-size:20px;font-weight:800;margin:6px 0">' + esc(a) + ' ' + sa + ' – ' + sb + ' ' + esc(b) + '</div>' +
+      '<p style="text-align:center">' + (ht ? '1.ª parte: ' + ht + ' · ' : '') + (g.h ? 'em casa' : 'fora') + '</p>' +
+      '<p style="text-align:center">' + esc(dd[2] + '/' + dd[1] + '/' + dd[0]) + (g.l ? ' · ' + esc(g.l) : '') + '</p></div>';
+    o.hidden = false;
+  }
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-lg]'); if (b) { e.preventDefault(); lgOpen(b.getAttribute('data-lg')); } });
   function resMark(hit) {
     if (hit === true) return '<span class="res ok">✔ acertou</span>';
     if (hit === false) return '<span class="res no">✖ falhou</span>';
@@ -704,8 +726,8 @@
         var g = groupsHtml(p, m.odds);
         rows = '<details class="dt"><summary class="btn">Detalhes e todas as probabilidades (' + g.n + ')</summary><div class="dtx">' + dx + '</div>' +
           (p.mk ? '<p class="note">Esta previsão junta o modelo com as odds da casa' + (p.mk.bk ? ' (' + esc(p.mk.bk) + ')' : '') + ': ' + Math.round(p.mk.w * 100) + '% de peso nas odds, porque elas já sabem de lesões, onze e apostas de profissionais.</p>' : '') + '<p class="note">Probabilidade · odd justa (1 ÷ probabilidade). A opção mais provável de cada mercado está a negrito.' + (m.odds ? ' Por baixo da odd justa está a odd da casa' + (m.odds.bk ? ' (' + esc(m.odds.bk) + ')' : '') + '; a verde, o modelo vê mais de 5% de valor. Se a diferença for grande, desconfia do modelo: as casas sabem de lesões e escalações.' : '') + '</p>' + g.html +
-          '<div class="chips">Forma ' + esc(m.home.name) + ': ' + chips(m.home.form) + '</div>' +
-          '<div class="chips">Forma ' + esc(m.away.name) + ': ' + chips(m.away.form) + '</div></details>' + bbShell(m, p);
+          '<div class="chips">Forma ' + esc(m.home.name) + ': ' + chips(m.home.form, m.home.last, m.id, 'h') + '</div>' +
+          '<div class="chips">Forma ' + esc(m.away.name) + ': ' + chips(m.away.form, m.away.last, m.id, 'a') + '</div></details>' + bbShell(m, p);
       }
     }
     var badge = m.finished ? 'terminado' : (p ? '<span data-help="conf" class="cb ' + cClass(safeOn ? (safePick(p) || p.best).confidence : p.best.confidence) + '">Confiança ' + esc(safeOn ? (safePick(p) || p.best).confidence : p.best.confidence) + '</span>' : '');

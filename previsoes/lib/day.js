@@ -180,8 +180,8 @@ async function buildDayWith(P, date, old) {
       ...(abn && (abn.names.h.length || abn.names.a.length) ? { absent: { src: abn.src, h: abn.names.h, a: abn.names.a } } : {}),
       ...(valMap.get(f.id) ? { value: valMap.get(f.id) } : {}),
       ...(ref ? { referee: { n: ref.n, g: ref.g, ...(ref.a ? { a: ref.a } : {}) } } : {}),
-      home: { name: home.name, logo: home.image_path || '', form: formStr(fh), id: home.id },
-      away: { name: away.name, logo: away.image_path || '', form: formStr(fa), id: away.id },
+      home: { name: home.name, logo: home.image_path || '', form: formStr(fh), last: E.lastGames(home.id, before(hh)), id: home.id },
+      away: { name: away.name, logo: away.image_path || '', form: formStr(fa), last: E.lastGames(away.id, before(ah)), id: away.id },
       prediction,
     });
   }
