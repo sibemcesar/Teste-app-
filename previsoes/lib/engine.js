@@ -15,7 +15,7 @@ const DEFAULTS = Object.freeze({
   half1Share: 0.45, // fração dos golos que acontecem na 1.ª parte
   leagueAvg: 1.35, // média de golos por equipa
   xgWeight: 0.5, // peso do xG da época (estatísticas dos jogos) face aos golos recentes, quando há xG das duas equipas
-  formDecay: 0.85, // quanto cada jogo mais antigo pesa em relação ao seguinte mais recente
+  formDecay: 0.95, // quanto cada jogo mais antigo pesa em relação ao seguinte mais recente
   goalVar: 0, // jogos com golos a mais ou a menos do que a média (caudas mais pesadas que a Poisson): 0 = Poisson pura. Aprendido (lib/learn.js)
   goalMul: 1, // escala os golos esperados (corrige um viés geral); aprendido
   dcRho: 0, // Dixon-Coles: <0 = mais 0-0 e 1-1, menos 1-0 e 0-1. Fica em 0 até o modelo provar, com os resultados, que ajuda (lib/learn.js)
@@ -28,7 +28,8 @@ const DEFAULTS = Object.freeze({
   leagues: {}, // média própria de algumas ligas: { "Premier League": 1.5 }
 });
 // REV muda quando o modelo muda de forma: previsões de jogos que ainda não começaram são recalculadas.
-const REV = 9;
+const REV = 10;
+const FORM_N = 16; // jogos passados de cada equipa usados nos golos esperados (teste de 13/12: 16 jogos e decaimento 0,95 prevêem melhor que 6 e 0,85; ver scripts/janela.js)
 let PARAMS = { ...DEFAULTS };
 const setParams = (p) => { PARAMS = { ...DEFAULTS, ...(p || {}), leagues: { ...((p && p.leagues) || {}) }, counts: { ...((p && p.counts) || {}) } }; };
 const getParams = () => PARAMS;
@@ -781,7 +782,7 @@ function comboSuggest(J0, perBand = 2, X) {
 
 const API = {
   DEFAULTS, REV, setParams, getParams,
-  pmf, mixOf, goalsFrom, sides, isFinished, kickoffTs, formOf, lastGames, teamRatings, adjustForm, expectedGoals, joint,
+  pmf, mixOf, goalsFrom, sides, isFinished, kickoffTs, FORM_N, formOf, lastGames, teamRatings, adjustForm, expectedGoals, joint,
   evaluate, toResult, buildPrediction, marketGoals, teamValue, bigPicks, tierValue, rescore, confidence, GROUPS, COUNT_GROUPS, countJoint, comboProb, comboSuggest, nbPmf, cparams, COUNT, applyRef, absence, applyAbs,
 };
 // Node (gerador e testes) e navegador (o site usa o mesmo motor no construtor de aposta)

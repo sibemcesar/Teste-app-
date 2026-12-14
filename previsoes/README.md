@@ -197,3 +197,6 @@ O modelo aprende `goalVar` (jogos com golos a mais ou a menos do que a Poisson) 
 
 ### "Menos de 1,5" de uma equipa
 Deixou de poder ser a dica principal (`PICK_RE`; REV 9): como dica principal acertou 55% contra 70% previsto (ta:u1.5, 22 jogos). Continua nas listas de mercados e no construtor de apostas.
+
+### Quantos jogos passados usar (teste de 13/12)
+`scripts/janela.js` (workflow manual "Teste de janela de jogos") compara, com a época inteira das 10 ligas (753 jogos avaliados), quantos jogos passados e que ritmo de esquecimento prevêem melhor os golos. Resultado: 6 jogos com decaimento 0,85 era o pior da zona boa; **16 jogos com decaimento 0,95** ganha +0,036 ± 0,007 por jogo (cerca de 5 erros-padrão), e acima de ~18 jogos o ganho estabiliza. Adotado: `FORM_N = 16`, `formDecay = 0.95`, REV 10. No ecrã continuam a aparecer os 5 últimos jogos.

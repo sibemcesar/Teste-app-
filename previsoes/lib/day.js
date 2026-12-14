@@ -132,8 +132,8 @@ async function buildDayWith(P, date, old) {
     }
     // só jogos anteriores a este (evita "espreitar" o resultado), sem o próprio jogo
     const before = (h) => h.filter((x) => x.id !== f.id && E.kickoffTs(x) < kick);
-    const fh = E.formOf(home.id, before(hh));
-    const fa = E.formOf(away.id, before(ah));
+    const fh = E.formOf(home.id, before(hh), E.FORM_N);
+    const fa = E.formOf(away.id, before(ah), E.FORM_N);
     const final = finished ? E.goalsFrom(f) : null;
     const ht = finished ? E.goalsFrom(f, '1ST_HALF') : null;
     // escanteios e cartões: resultado real (jogos terminados) e forma recente das equipas (jogos por acontecer)
