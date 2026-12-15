@@ -198,6 +198,12 @@ async function main() {
       console.log('modelo atualizado:', model.status, '-', model.reason);
     }
   } catch (e) { console.error('aprendizagem: erro', e.message); }
+  try { // índice dos dias com jogos (o site só mostra esses na barra de dias)
+    const idx = {};
+    for (const f of fs.readdirSync(DATA).filter((x) => /^\d{4}-\d\d-\d\d\.json$/.test(x)).sort()) { const d = readJson(path.join(DATA, f)); if (d) idx[f.slice(0, 10)] = (d.matches || []).length; }
+    const file = path.join(DATA, 'dias.json'), txt = JSON.stringify(idx) + '\n';
+    if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== txt) fs.writeFileSync(file, txt);
+  } catch (e) { console.warn('índice de dias:', e.message); }
   if (!ok) process.exit(1); // tudo falhou: o workflow fica vermelho
   if (falhas) console.warn(falhas + ' dia(s) falharam, os outros ficaram atualizados.');
 }

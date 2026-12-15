@@ -743,8 +743,14 @@
   var RANGE = [7, 6, 5, 4, 3, 2, 1, 0, -1, -2]; // do mais antigo (esquerda) ao mais futuro (direita)
   var current = 0;
 
+  var ACT = null; // data/dias.json: nº de jogos por dia; sem ele mostram-se todos os dias
+  function loadAct() {
+    if (DEMO) return Promise.resolve();
+    return fetch(DATA_BASE + 'dias.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { ACT = j; }).catch(function () {});
+  }
   function buildBar() {
-    $('#days').innerHTML = RANGE.map(function (b) {
+    var vis = RANGE.filter(function (b) { return b === 0 || !ACT || ACT[utcDay(b)] > 0; });
+    $('#days').innerHTML = vis.map(function (b) {
       var d = new Date(utcDay(b) + 'T12:00:00');
       var top = DAY_NAMES[b] || d.toLocaleDateString('pt-PT', { weekday: 'short' }).replace('.', '');
       return '<button class="dchip' + (b < 0 ? ' fut' : '') + '" data-b="' + b + '"><span>' + esc(top) + '</span><b>' + d.getDate() + '</b></button>';
@@ -1220,6 +1226,7 @@
   $('#q').addEventListener('input', function () { if (!perfOn) render(); });
   $('#perf').addEventListener('click', function () { var b = this; if (perfOn) showDay(current, false, b); else withBusy(b, function () { return showStats(); }); });
   buildBar();
+  loadAct().then(function () { if (ACT) { buildBar(); markBar(); } });
   slipRender();
   showDay(0);
   loadCal().then(function () { if (cache && calBins && calBins.length) render(); });
