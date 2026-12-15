@@ -203,3 +203,6 @@ Deixou de poder ser a dica principal (`PICK_RE`; REV 9): como dica principal ace
 
 ### Barra de dias só com jogos
 `gerar.js` escreve `data/dias.json` (nº de jogos de cada dia). O site mostra na barra o dia de hoje (sempre) e só os outros dias que têm jogos. Se o ficheiro não existir, mostra todos.
+
+### Dia sem jogos
+Quando um dia não tem jogos, o site mostra uma bola-avatar a flutuar (SVG próprio, animação desligada com "reduzir movimento") e o texto "Não há jogos hoje" (ou "neste dia").

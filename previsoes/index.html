@@ -253,6 +253,16 @@
   .chip{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;font-weight:800;font-size:11px;color:#0b0d12}
   .V{background:var(--ok)}.E{background:var(--warn)}.D{background:var(--bad)}
   .empty{text-align:center;color:var(--mut);padding:40px 10px}
+  .nogames{display:flex;flex-direction:column;align-items:center;gap:6px;padding:34px 10px 28px;color:var(--mut);text-align:center}
+  .nogames svg{width:150px;height:auto;overflow:visible}
+  .nogames .fl{animation:flt 3.4s ease-in-out infinite;transform-origin:50% 60%}
+  .nogames .sh2{animation:shd 3.4s ease-in-out infinite;transform-origin:50% 50%}
+  .nogames .zz{animation:zz 3.4s ease-in-out infinite}
+  .nogames b{color:var(--fg,inherit);font-size:17px}
+  @keyframes flt{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-14px) rotate(2deg)}}
+  @keyframes shd{0%,100%{transform:scale(1);opacity:.28}50%{transform:scale(.7);opacity:.14}}
+  @keyframes zz{0%,100%{opacity:.25}50%{opacity:1}}
+  @media (prefers-reduced-motion:reduce){.nogames .fl,.nogames .sh2,.nogames .zz{animation:none}}
   .day{margin:18px 0 8px;color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
   footer{color:var(--mut);font-size:12px;margin-top:22px;border-top:1px solid var(--line);padding-top:12px}
 </style>
@@ -737,6 +747,20 @@
       '<div class="team">' + crest(m.away) + '<span class="cp" data-copy="' + esc(m.away.name) + '">' + esc(m.away.name) + '</span>' + star(FAV.t[m.away.name], 'data-favt', m.away.name) + '</div></div>' + tipHtml + rows + '</div>';
   }
 
+  // avatar (bola simpática, desenho próprio) a flutuar quando não há jogos
+  function NOGAMES(txt) {
+    return '</div><div class="nogames" role="img" aria-label="' + esc(txt) + '"><svg viewBox="0 0 160 170" aria-hidden="true">' +
+      '<ellipse class="sh2" cx="80" cy="156" rx="34" ry="7" fill="#000"/>' +
+      '<g class="fl"><circle cx="80" cy="76" r="52" fill="#fff" stroke="#2b3a55" stroke-width="4"/>' +
+      '<polygon points="80,34 91,42 87,55 73,55 69,42" fill="#2b3a55"/>' +
+      '<path d="M80 34V26M91 42l9-5M87 55l7 8M73 55l-7 8M69 42l-9-5" stroke="#2b3a55" stroke-width="3.5" stroke-linecap="round" fill="none"/>' +
+      '<circle cx="64" cy="80" r="5.5" fill="#2b3a55"/><circle cx="96" cy="80" r="5.5" fill="#2b3a55"/>' +
+      '<path d="M68 96q12 10 24 0" stroke="#2b3a55" stroke-width="4" stroke-linecap="round" fill="none"/>' +
+      '<circle cx="52" cy="92" r="6" fill="#f4a0a0" opacity=".6"/><circle cx="108" cy="92" r="6" fill="#f4a0a0" opacity=".6"/>' +
+      '<path d="M32 84q-16 6-18 22M128 84q16 6 18 22" stroke="#2b3a55" stroke-width="4" stroke-linecap="round" fill="none"/></g>' +
+      '<g class="zz" fill="#7d8aa5" font-family="sans-serif" font-weight="700"><text x="122" y="30" font-size="16">z</text><text x="134" y="16" font-size="12">z</text></g></svg>' +
+      '<b>' + esc(txt) + '</b><span>Volta mais tarde ou escolhe outro dia na barra.</span>';
+  }
   function setBanner(msg) { $('#banner').innerHTML = msg ? '<div class="banner">' + msg + '</div>' : ''; }
 
   var DAY_NAMES = { '-2': 'Depois', '-1': 'Amanhã', '0': 'Hoje', '1': 'Ontem' };
@@ -1106,7 +1130,7 @@
       if (!d.matches.length) {
         html += '<div class="empty" style="padding:22px 10px">' + (d.missing
           ? (back <= 0 ? 'Ainda não há dados para este dia.<br>Os ficheiros são gerados pelo GitHub Actions. Se acabaste de configurar, corre o workflow em <b>Actions &gt; Atualizar previsões &gt; Run workflow</b> e espera uns minutos.' : 'Não há dados guardados para este dia.')
-          : d.win ? 'Nenhum jogo começa nas próximas ' + d.win + (d.win === 1 ? ' hora' : ' horas') + '. Tenta uma janela maior.' : 'Sem jogos neste dia nas ligas disponíveis.') + '</div>';
+          : d.win ? 'Nenhum jogo começa nas próximas ' + d.win + (d.win === 1 ? ' hora' : ' horas') + '. Tenta uma janela maior.' : NOGAMES(back === 0 ? 'Não há jogos hoje' : 'Não há jogos neste dia')) + '</div>';
         $('#view').innerHTML = html; return;
       }
       if (!CONF['c-alta'] || !CONF['c-media'] || !CONF['c-baixa']) {
