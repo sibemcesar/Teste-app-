@@ -206,3 +206,6 @@ Deixou de poder ser a dica principal (`PICK_RE`; REV 9): como dica principal ace
 
 ### Dia sem jogos
 Quando um dia não tem jogos, o site mostra uma bola-avatar a flutuar (SVG próprio, animação desligada com "reduzir movimento") e o texto "Não há jogos hoje" (ou "neste dia").
+
+### Construtor de aposta mais realista (16/12)
+Teste com 550 jogos terminados (golos, sem escanteios/cartões): as probabilidades das sugestões estavam bem calibradas, mas os níveis "arriscada" (12–28%) e os grupos temáticos (a partir de 15%) acertavam só 1 em 6 ou 7. Agora só se sugerem combinações com chance ≥ 30%: "Mais segura" 62–88% (real ≈ 67%), "Equilibrada" 45–62% (≈ 52%), "Mais arriscada" 30–45% (≈ 36%); 2.ª parte, 1.ª parte, golos por equipa e escanteios/cartões, só a partir de 40% (≈ 43–46%).

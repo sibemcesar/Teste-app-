@@ -684,9 +684,9 @@ const FAMILY = { '1x2': 'res', dc: 'res', margin: 'res', wtn: 'res', ou: 'ou', b
 const LINES = { ou: /:(o|u)(0\.5|1\.5|2\.5|3\.5|4\.5)$/, h2ou: /:(o|u)(0\.5|1\.5|2\.5)$/, tg: /:(1|2|3)$/, th: /:(o|u)(0\.5|1\.5)$/, ta: /:(o|u)(0\.5|1\.5)$/, hou: /:(o|u)(0\.5|1\.5)$/,
   ck: /:(o|u)(7\.5|8\.5|9\.5|10\.5|11\.5)$/, cth: /:(o|u)(3\.5|4\.5|5\.5)$/, cta: /:(o|u)(3\.5|4\.5|5\.5)$/, kt: /:(o|u)(3\.5|4\.5)$/, kth: /:(o|u)(0\.5|1\.5)$/, kta: /:(o|u)(0\.5|1\.5)$/ };
 const BANDS = [
-  { key: 'safe', label: 'Mais segura', lo: 0.5, hi: 0.8 },
-  { key: 'mid', label: 'Equilibrada', lo: 0.28, hi: 0.5 },
-  { key: 'bold', label: 'Mais arriscada', lo: 0.12, hi: 0.28 },
+  { key: 'safe', label: 'Mais segura', lo: 0.62, hi: 0.88 },
+  { key: 'mid', label: 'Equilibrada', lo: 0.45, hi: 0.62 },
+  { key: 'bold', label: 'Mais arriscada', lo: 0.3, hi: 0.45 },
 ];
 function comboSuggest(J0, perBand = 2, X) {
   const SP = { G: J0.filter((r) => r.p > 1e-7) }; // ignora resultados de probabilidade desprezável (mais rápido)
@@ -717,7 +717,7 @@ function comboSuggest(J0, perBand = 2, X) {
     const sps = [...new Set(chosen.map((x) => x.sp))];
     let c = 1;
     for (const sp of sps) c *= conj(chosen.filter((x) => x.sp === sp), sp);
-    if (c < 0.12 || c > 0.8) return;
+    if (c < 0.3 || c > 0.88) return;
     if (c >= 0.985 * Math.min(...chosen.map((x) => x.pr))) return; // uma seleção já implica as outras
     const indep = chosen.reduce((a, x) => a * x.pr, 1);
     if (c < indep * 1.05) return; // só seleções que se reforçam
@@ -773,10 +773,10 @@ function comboSuggest(J0, perBand = 2, X) {
   const secondHalf = (c) => c.ids.some((id) => /^(h2ou|h2|hb2|hbh|hba):/.test(id));
   for (const band of BANDS) pick(perBand, band.key, band.label, (c) => c.prob >= band.lo && c.prob < band.hi);
   // grupos temáticos: a 2.ª parte, a 1.ª parte, golos por equipa, escanteios e cartões
-  pick(2, 'h2', 'Com a 2.ª parte', (c) => !c.anyCounts && secondHalf(c) && c.prob >= 0.15 && c.prob < 0.75);
-  pick(1, 'h1', 'Com a 1.ª parte', (c) => !c.anyCounts && c.ids.some((id) => /^(hou|h1):/.test(id)) && !has(c, SECOND) && c.prob >= 0.15 && c.prob < 0.75);
-  pick(2, 'team', 'Golos de cada equipa', (c) => !c.anyCounts && c.ids.some((id) => /^(th|ta|wtn|cs0|hbh|hba):/.test(id)) && c.prob >= 0.15 && c.prob < 0.75);
-  pick(perBand, 'cnt', 'Escanteios e cartões', (c) => c.onlyCounts && c.ids.length === 2 && c.prob >= 0.2 && c.prob < 0.7);
+  pick(2, 'h2', 'Com a 2.ª parte', (c) => !c.anyCounts && secondHalf(c) && c.prob >= 0.4 && c.prob < 0.85);
+  pick(1, 'h1', 'Com a 1.ª parte', (c) => !c.anyCounts && c.ids.some((id) => /^(hou|h1):/.test(id)) && !has(c, SECOND) && c.prob >= 0.4 && c.prob < 0.85);
+  pick(2, 'team', 'Golos de cada equipa', (c) => !c.anyCounts && c.ids.some((id) => /^(th|ta|wtn|cs0|hbh|hba):/.test(id)) && c.prob >= 0.4 && c.prob < 0.85);
+  pick(perBand, 'cnt', 'Escanteios e cartões', (c) => c.onlyCounts && c.ids.length === 2 && c.prob >= 0.4 && c.prob < 0.8);
   return out;
 }
 

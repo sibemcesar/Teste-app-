@@ -515,7 +515,7 @@
     var box = document.querySelector('details.bb[data-mid="' + CSS.escape(String(mid)) + '"] .bbbody'); if (!box || !byId[mid]) return;
     var p = byId[mid].p, m = byId[mid].m, st = bbState(mid), J = bbJoint(mid), E = window.Engine, h = '';
     if (!st.sug) st.sug = E.comboSuggest(J, 2, bbX(mid));
-    if (st.sug.length) h += '<div class="bbh" style="margin-top:2px">Sugestões: seleções que se reforçam entre si, por nível de risco</div>';
+    if (st.sug.length) h += '<div class="bbh" style="margin-top:2px">Sugestões: seleções que se reforçam entre si. A percentagem é a chance de TODAS acontecerem (quanto mais seleções, mais difícil).</div>';
     var lastBand = '';
     st.sug.forEach(function (c, i) {
       if (c.band !== lastBand) { h += '<div class="bbh">' + esc(c.bandLabel) + '</div>'; lastBand = c.band; }

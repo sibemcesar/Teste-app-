@@ -163,7 +163,7 @@ console.log('\n' + n + ' testes passaram');
   assert.ok(sug.every((s) => new Set(s.ids.map(fam)).size === s.ids.length), 'no máximo uma seleção por família');
   assert.ok(sug.every((s) => near(s.prob, E.comboProb(J, s.ids), 1e-4)), 'consistente com o cálculo direto');
   assert.ok(sug.every((s) => s.prob > s.indep * 1.05 - 1e-9), 'só seleções que se reforçam');
-  const bands = { safe: [0.5, 0.8], mid: [0.28, 0.5], bold: [0.12, 0.28], h2: [0.15, 0.75], h1: [0.15, 0.75], team: [0.15, 0.75], cnt: [0.2, 0.7] };
+  const bands = { safe: [0.62, 0.88], mid: [0.45, 0.62], bold: [0.3, 0.45], h2: [0.4, 0.85], h1: [0.4, 0.85], team: [0.4, 0.85], cnt: [0.4, 0.8] };
   assert.ok(sug.every((s) => s.prob >= bands[s.band][0] && s.prob < bands[s.band][1]), 'cada sugestão dentro do seu nível');
   assert.ok(!sug.some((s) => s.ids.includes('ou:o1.5') && s.ids.includes('ou:o2.5')), 'sem redundâncias');
   const usedMarkets = new Set(sug.flatMap((s) => s.ids.map((i) => i.split(':')[0])));
