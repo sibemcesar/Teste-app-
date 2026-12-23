@@ -59,7 +59,8 @@
   .srch{margin:0 0 12px}
   .srow{display:flex;gap:8px}
   body{overflow-x:clip}
-  html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  html,body,header,.days,.lnav,.wins,input{touch-action:pan-x pan-y}
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   input,select,textarea{font-size:16px} /* abaixo de 16px o iPhone amplia a página ao tocar no campo */
   .srow input{flex:1;min-width:0}
   .fbtn{background:var(--card);border:1px solid var(--line);color:var(--acc);font:inherit;font-weight:700;padding:0 14px;border-radius:12px;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:6px}
