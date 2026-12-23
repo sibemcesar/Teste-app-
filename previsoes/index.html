@@ -286,7 +286,7 @@
         <button type="button" class="wbtn on" data-c="c-baixa"><i class="dot" style="background:var(--bad)"></i>Vermelho</button>
       </div>
       <div class="fl">Dicas</div>
-      <button type="button" class="safebtn" id="safeBtn">Modo seguro</button> <button type="button" class="safebtn" id="riskBtn">Modo arriscado</button><div id="safe" class="note" hidden>Cada jogo mostra a opção mais fácil de acontecer (a chance já é corrigida pelo histórico). É mais segura, mas paga menos.</div><div id="risk" class="note" hidden>Cada jogo mostra uma opção com chance entre 30% e 45%: a odd justa fica à volta de 2,4 a 3,3, mais alta do que a dica normal, mas falha mais de metade das vezes. Nos jogos já terminados acertou cerca de 4 em 10.</div>
+      <button type="button" class="safebtn" id="safeBtn">Modo seguro</button> <button type="button" class="safebtn" id="riskBtn">Modo arriscado</button><div id="safe" class="note" hidden>Cada jogo mostra a opção mais fácil de acontecer (a chance já é corrigida pelo histórico). É mais segura, mas paga menos.</div><div id="risk" class="note" hidden>Cada jogo mostra uma opção, de qualquer mercado (1.ª e 2.ª parte, margem, intervalo/final, escanteios, cartões...), com chance entre 30% e 45%: a odd justa fica à volta de 2,2 a 3,3, mais alta do que a dica normal, mas falha mais de metade das vezes. Nos jogos já terminados acertou cerca de 4 em 10.</div>
     </div></div>
   <div id="welcome" class="welcome" hidden></div>
   <div id="banner"></div>
@@ -822,17 +822,24 @@
     if (key === 'btts') return 'Ambas as equipas marcam: ' + l;
     return l;
   }
+  // modo arriscado: usa todos os mercados (1.ª e 2.ª parte, margem, intervalo/final, escanteios, cartões...), menos resultado exato e "empate anula"
+  var RISK_SKIP = { cs: 1, dnb: 1 };
   function riskPick(p) {
-    var best = null;
+    var cands = [];
     p.groups.forEach(function (g) {
-      if (!SAFE_KEYS[g.key]) return;
+      if (RISK_SKIP[g.key]) return;
       (g.options || []).forEach(function (o) {
         var e = calibrated(o.prob);
         if (e < 0.3 || e >= 0.45) return;
-        if (!best || e > best.prob) best = { id: o.id, short: 'Mais odd', pickLabel: plainPick(g.key, o.label), prob: e, raw: o.prob, confidence: 'baixa', hit: null };
+        cands.push({ id: o.id, short: SAFE_KEYS[g.key] ? 'Mais odd' : (g.short || g.label), pickLabel: SAFE_KEYS[g.key] ? plainPick(g.key, o.label) : o.label, prob: e, raw: o.prob, confidence: 'baixa', hit: null });
       });
     });
-    return best;
+    if (!cands.length) return null;
+    var top = Math.max.apply(null, cands.map(function (c) { return c.prob; }));
+    // entre as quase tão prováveis como a melhor escolhe uma de forma estável por jogo (para não saírem sempre os mesmos mercados)
+    var near = cands.filter(function (c) { return c.prob >= top - 0.04; });
+    var h = Math.abs(Math.round(((p.xg && p.xg[0]) || 0) * 1000) + Math.round(((p.xg && p.xg[1]) || 0) * 7919));
+    return near[h % near.length];
   }
   function safePick(p) {
     if (riskOn) { var rp = riskPick(p); if (rp) return rp; }
