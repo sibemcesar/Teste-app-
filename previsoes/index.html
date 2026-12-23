@@ -286,7 +286,7 @@
         <button type="button" class="wbtn on" data-c="c-baixa"><i class="dot" style="background:var(--bad)"></i>Vermelho</button>
       </div>
       <div class="fl">Dicas</div>
-      <button type="button" class="safebtn" id="safeBtn">Modo seguro</button><div id="safe" class="note" hidden>Cada jogo mostra a opção mais fácil de acontecer (a chance já é corrigida pelo histórico). É mais segura, mas paga menos.</div>
+      <button type="button" class="safebtn" id="safeBtn">Modo seguro</button> <button type="button" class="safebtn" id="riskBtn">Modo arriscado</button><div id="safe" class="note" hidden>Cada jogo mostra a opção mais fácil de acontecer (a chance já é corrigida pelo histórico). É mais segura, mas paga menos.</div><div id="risk" class="note" hidden>Cada jogo mostra uma opção com chance entre 30% e 45%: a odd justa fica à volta de 2,4 a 3,3, mais alta do que a dica normal, mas falha mais de metade das vezes. Nos jogos já terminados acertou cerca de 4 em 10.</div>
     </div></div>
   <div id="welcome" class="welcome" hidden></div>
   <div id="banner"></div>
@@ -801,7 +801,7 @@
 
   // ---------- modo seguro: em cada jogo, em vez da dica normal mostra a opção mais fácil de acontecer ----------
   var SAFE_KEYS = { dc: 1, ou: 1, th: 1, ta: 1, '1x2': 1, btts: 1 }; // só mercados de golos/resultado (escanteios e cartões ainda não têm histórico)
-  var safeOn = false, calBins = null;
+  var safeOn = false, riskOn = false, calBins = null; // riskOn implica safeOn (reaproveita o mesmo caminho de apresentação)
   function loadCal() {
     if (calBins !== null) return Promise.resolve();
     if (DEMO) { calBins = []; return Promise.resolve(); }
@@ -822,7 +822,20 @@
     if (key === 'btts') return 'Ambas as equipas marcam: ' + l;
     return l;
   }
+  function riskPick(p) {
+    var best = null;
+    p.groups.forEach(function (g) {
+      if (!SAFE_KEYS[g.key]) return;
+      (g.options || []).forEach(function (o) {
+        var e = calibrated(o.prob);
+        if (e < 0.3 || e >= 0.45) return;
+        if (!best || e > best.prob) best = { id: o.id, short: 'Mais odd', pickLabel: plainPick(g.key, o.label), prob: e, raw: o.prob, confidence: 'baixa', hit: null };
+      });
+    });
+    return best;
+  }
   function safePick(p) {
+    if (riskOn) { var rp = riskPick(p); if (rp) return rp; }
     var best = null;
     p.groups.forEach(function (g) {
       if (!SAFE_KEYS[g.key]) return;
@@ -834,9 +847,12 @@
     return best;
   }
   function safeRender() {
-    $('#safeBtn').classList.toggle('on', safeOn);
-    $('#safeBtn').textContent = safeOn ? 'Modo seguro: LIGADO' : 'Modo seguro';
-    $('#safe').hidden = !safeOn;
+    $('#safeBtn').classList.toggle('on', safeOn && !riskOn);
+    $('#safeBtn').textContent = safeOn && !riskOn ? 'Modo seguro: LIGADO' : 'Modo seguro';
+    $('#riskBtn').classList.toggle('on', riskOn);
+    $('#riskBtn').textContent = riskOn ? 'Modo arriscado: LIGADO' : 'Modo arriscado';
+    $('#safe').hidden = !(safeOn && !riskOn);
+    $('#risk').hidden = !riskOn;
     markFilters();
   }
 
@@ -913,7 +929,7 @@
   function markFilters() {
     var act = [];
     if (win > 0) act.push('Em ' + win + 'h');
-    if (safeOn) act.push('Modo seguro');
+    if (safeOn) act.push(riskOn ? 'Modo arriscado' : 'Modo seguro');
     var cn = Object.keys(CONF).filter(function (k) { return CONF[k]; }), cname = { 'c-alta': 'verde', 'c-media': 'amarelo', 'c-baixa': 'vermelho' };
     if (cn.length < 3) act.push('Cor: ' + cn.map(function (k) { return cname[k]; }).join('+'));
     var open = !$('#fpanel').hidden;
@@ -1254,7 +1270,8 @@
   $('#fbtn').addEventListener('click', function () {
     var o = $('#fpanel').hidden; $('#fpanel').hidden = !o; $('#fbtn').setAttribute('aria-expanded', o ? 'true' : 'false'); markFilters();
   });
-  $('#safeBtn').addEventListener('click', function () { var b = this; withBusy(b, function () { safeOn = !safeOn; safeRender(); return (safeOn ? loadCal() : Promise.resolve()).then(render); }); });
+  $('#safeBtn').addEventListener('click', function () { var b = this; withBusy(b, function () { riskOn = false; safeOn = !safeOn; safeRender(); return (safeOn ? loadCal() : Promise.resolve()).then(render); }); });
+  $('#riskBtn').addEventListener('click', function () { var b = this; withBusy(b, function () { riskOn = !riskOn; safeOn = riskOn; safeRender(); return (safeOn ? loadCal() : Promise.resolve()).then(render); }); });
   $('#q').addEventListener('input', function () { if (!perfOn) render(); });
   $('#perf').addEventListener('click', function () { var b = this; if (perfOn) showDay(current, false, b); else withBusy(b, function () { return showStats(); }); });
   buildBar();
