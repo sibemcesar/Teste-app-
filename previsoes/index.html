@@ -316,7 +316,6 @@
   var API_BASE = '';
   // sem ampliar com os dedos nem com duplo toque (o Safari do iPhone ignora o meta viewport)
   ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (t) { document.addEventListener(t, function (e) { e.preventDefault(); }); });
-  var lastTap = 0; document.addEventListener('touchend', function (e) { var n = Date.now(); if (n - lastTap < 300 && !(e.target.closest && e.target.closest('input,textarea,select'))) e.preventDefault(); lastTap = n; }, { passive: false });
   var DEMO = new URLSearchParams(location.search).get('demo') === '1';
   var DEMO_MSG = 'Modo demonstração: equipas e números fictícios.';
   var $ = function (s) { return document.querySelector(s); };
