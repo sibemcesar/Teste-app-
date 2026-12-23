@@ -2,7 +2,7 @@
 <html lang="pt-AO">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151c">
 <title>Previsões</title>
 <style>
@@ -56,6 +56,8 @@
   details.lg:not([open]) > summary.lgh::after{content:'▸'}
   .srch{margin:0 0 12px}
   .srow{display:flex;gap:8px}
+  html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  input,select,textarea{font-size:16px} /* abaixo de 16px o iPhone amplia a página ao tocar no campo */
   .srow input{flex:1;min-width:0}
   .fbtn{background:var(--card);border:1px solid var(--line);color:var(--acc);font:inherit;font-weight:700;padding:0 14px;border-radius:12px;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:6px}
   .fbtn[aria-expanded="true"]{border-color:var(--acc)}
@@ -309,6 +311,9 @@
   var DATA_BASE = 'https://raw.githubusercontent.com/sibemcesar/Teste-app-/main/previsoes/data/';
   // Opcional: se preferires usar a função da Vercel, põe aqui o endereço dela, ex.: 'https://meu-site.vercel.app'
   var API_BASE = '';
+  // sem ampliar com os dedos nem com duplo toque (o Safari do iPhone ignora o meta viewport)
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (t) { document.addEventListener(t, function (e) { e.preventDefault(); }); });
+  var lastTap = 0; document.addEventListener('touchend', function (e) { var n = Date.now(); if (n - lastTap < 300 && !(e.target.closest && e.target.closest('input,textarea,select'))) e.preventDefault(); lastTap = n; }, { passive: false });
   var DEMO = new URLSearchParams(location.search).get('demo') === '1';
   var DEMO_MSG = 'Modo demonstração: equipas e números fictícios.';
   var $ = function (s) { return document.querySelector(s); };
