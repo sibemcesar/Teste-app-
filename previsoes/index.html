@@ -18,7 +18,8 @@
   header small{color:var(--mut)}
   header #top{margin-left:auto} header .perf.nm{margin-left:0}
   header .perf{background:transparent;border:0;color:var(--acc);border-radius:8px;padding:7px 9px;font:600 13px inherit;cursor:pointer}
-  @media(max-width:440px){header small{display:none}}
+  header small{margin-left:auto;min-width:0;flex:0 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+  header h1,header .perf{flex:0 0 auto}
   header .perf.on{background:#26344d}
   .pbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px}
   .pbox h3{margin:0 0 8px;font-size:14px}
@@ -57,7 +58,7 @@
   details.lg:not([open]) > summary.lgh::after{content:'▸'}
   .srch{margin:0 0 12px}
   .srow{display:flex;gap:8px}
-  html,body{overscroll-behavior-y:none}
+  html,body{overscroll-behavior-y:none;overflow-x:hidden;max-width:100%}
   html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
   input,select,textarea{font-size:16px} /* abaixo de 16px o iPhone amplia a página ao tocar no campo */
   .srow input{flex:1;min-width:0}
