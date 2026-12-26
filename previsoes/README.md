@@ -94,6 +94,8 @@ Não corrige tudo: só afina médias de golos. Se o modelo for otimista por caus
 
 ## Calibração e mais histórico
 - **Calibração das chances** (`calAdj` em `index.html`): usa as faixas de `data/desempenho.json`. Só corrige uma faixa de probabilidade quando a amostra é grande (≥ 300) e o desvio é claro (|z| ≥ 3), por isso com o modelo bem calibrado quase nada muda. O Modo seguro é mais conservador: usa sempre o mais baixo entre a chance do modelo e a taxa real da faixa.
+
+**Modo seguro:** só mercados de golos e resultado, sem os "mais de 0,5" (quase sempre acertam mas pagam cerca de 1,06) e com chance calibrada até 90% (`SAFE_CAP`). Nos 636 jogos terminados: previsto 86%, real 86%, odd justa média 1,17.
 - **Preenchimento de dias antigos** (`BACKFILL_DAYS`, por defeito 30, e `BACKFILL_PER_RUN`, por defeito 2): cada execução acrescenta até 2 dias para trás, além dos 7 normais, para o modelo ter mais jogos terminados para aprender. São previsões calculadas depois dos jogos (sem espreitar o resultado, e sem xG da época) e não contam como "antes do jogo". `BACKFILL_DAYS=0` desliga.
 
 ## Proteção da quota da API

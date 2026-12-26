@@ -292,7 +292,7 @@
         <button type="button" class="wbtn on" data-c="c-baixa"><i class="dot" style="background:var(--bad)"></i>Vermelho</button>
       </div>
       <div class="fl">Dicas</div>
-      <button type="button" class="safebtn" id="safeBtn">Modo seguro</button> <button type="button" class="safebtn" id="riskBtn">Modo arriscado</button> <button type="button" class="safebtn" id="totalBtn">Modo total</button><div id="safe" class="note" hidden>Cada jogo mostra a opção mais fácil de acontecer (a chance já é corrigida pelo histórico). É mais segura, mas paga menos.</div><div id="total" class="note" hidden>Cada jogo mostra a opção mais provável de todos os mercados (golos, partes, margem, intervalo/final, escanteios, cartões...), com chance até 85% e sem os "mais de 0,5". Nos jogos já terminados acertou cerca de 8 em 10, mas a odd é baixa (à volta de 1,2).</div><div id="risk" class="note" hidden>Cada jogo mostra uma opção, de qualquer mercado (1.ª e 2.ª parte, margem, intervalo/final, escanteios, cartões...), com chance entre 30% e 45%: a odd justa fica à volta de 2,2 a 3,3, mais alta do que a dica normal, mas falha mais de metade das vezes. Nos jogos já terminados acertou cerca de 4 em 10.</div>
+      <button type="button" class="safebtn" id="safeBtn">Modo seguro</button> <button type="button" class="safebtn" id="riskBtn">Modo arriscado</button> <button type="button" class="safebtn" id="totalBtn">Modo total</button><div id="safe" class="note" hidden>Cada jogo mostra a opção mais fácil de acontecer (a chance já é corrigida pelo histórico), só de golos e resultado, sem os "mais de 0,5" e com chance até 90%. Nos jogos já terminados acertou cerca de 86%, com odd à volta de 1,17.</div><div id="total" class="note" hidden>Cada jogo mostra a opção mais provável de todos os mercados (golos, partes, margem, intervalo/final, escanteios, cartões...), com chance até 85% e sem os "mais de 0,5". Nos jogos já terminados acertou cerca de 8 em 10, mas a odd é baixa (à volta de 1,2).</div><div id="risk" class="note" hidden>Cada jogo mostra uma opção, de qualquer mercado (1.ª e 2.ª parte, margem, intervalo/final, escanteios, cartões...), com chance entre 30% e 45%: a odd justa fica à volta de 2,2 a 3,3, mais alta do que a dica normal, mas falha mais de metade das vezes. Nos jogos já terminados acertou cerca de 4 em 10.</div>
     </div></div>
   <div id="welcome" class="welcome" hidden></div>
   <div id="banner"></div>
@@ -868,6 +868,7 @@
     var h = Math.abs(Math.round(((p.xg && p.xg[0]) || 0) * 1000) + Math.round(((p.xg && p.xg[1]) || 0) * 7919));
     return near[h % near.length];
   }
+  var SAFE_CAP = 0.9; // teto do modo seguro
   function safePick(p) {
     if (totalOn) { var tp = totalPick(p); if (tp) return tp; }
     if (riskOn) { var rp = riskPick(p); if (rp) return rp; }
@@ -875,7 +876,9 @@
     p.groups.forEach(function (g) {
       if (!SAFE_KEYS[g.key]) return;
       (g.options || []).forEach(function (o) {
+        if (/:o0\.5$/.test(String(o.id))) return; // "mais de 0,5" quase sempre acontece e paga ~1,06
         var e = calibrated(o.prob);
+        if (e > SAFE_CAP) return;
         if (!best || e > best.prob || (e === best.prob && o.prob > best.raw)) best = { id: o.id, short: 'Mais seguro', pickLabel: plainPick(g.key, o.label), prob: e, raw: o.prob, confidence: e >= 0.8 ? 'alta' : e >= 0.65 ? 'média' : 'baixa', hit: null };
       });
     });
