@@ -210,5 +210,9 @@ Quando um dia não tem jogos, o site mostra uma bola-avatar a flutuar (SVG próp
 ### Construtor de aposta mais realista (16/12)
 Teste com 550 jogos terminados (golos, sem escanteios/cartões): as probabilidades das sugestões estavam bem calibradas, mas os níveis "arriscada" (12–28%) e os grupos temáticos (a partir de 15%) acertavam só 1 em 6 ou 7. Agora só se sugerem combinações com chance ≥ 30%: "Mais segura" 62–88% (real ≈ 67%), "Equilibrada" 45–62% (≈ 52%), "Mais arriscada" 30–45% (≈ 36%); 2.ª parte, 1.ª parte, golos por equipa e escanteios/cartões, só a partir de 40% (≈ 43–46%).
 
+### Modo total
+
+Terceiro botão em Filtros, ao lado de Modo seguro e Modo arriscado (só um de cada vez). Cada jogo mostra a opção mais provável (já com a chance corrigida pelo histórico) de **todos** os mercados: golos, partes, margem, intervalo/final, escanteios, cartões... Fica de fora o resultado exato, o "empate anula" e os "mais de 0,5" (golos totais, de cada equipa e por parte). Tem teto de 85%, para não sair só o que quase sempre acontece. Teste nos jogos já terminados (636): previsto 83%, real 82%, odd justa média 1,21. Nota: a odd é baixa; serve como perna segura, não para apostar sozinha.
+
 ### Modo arriscado
 Em Filtros, ao lado do "Modo seguro": cada jogo mostra a opção de qualquer mercado (golos, resultado, 1.ª/2.ª parte, margem, intervalo/final, escanteios, cartões; sem resultado exato nem "empate anula") com chance entre 30% e 45% (a maior dentro dessa faixa), odd justa de cerca de 2,2 a 3,3. Teste com 619 jogos: previsto 42%, real 40%, odd média 2,4. Liga um e desliga o outro. É uma odd alta por falhar mais: não é "valor" garantido, porque a app não tem as odds das casas.
