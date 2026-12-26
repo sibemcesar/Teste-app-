@@ -214,7 +214,7 @@ Teste com 550 jogos terminados (golos, sem escanteios/cartões): as probabilidad
 
 ### Modo total
 
-Terceiro botão em Filtros, ao lado de Modo seguro e Modo arriscado (só um de cada vez). Cada jogo mostra a opção mais provável (já com a chance corrigida pelo histórico) de **todos** os mercados: golos, partes, margem, intervalo/final, escanteios, cartões... Fica de fora o resultado exato, o "empate anula" e os "mais de 0,5" (golos totais, de cada equipa e por parte). Tem teto de 85%, para não sair só o que quase sempre acontece. Teste nos jogos já terminados (636): previsto 83%, real 82%, odd justa média 1,21. Nota: a odd é baixa; serve como perna segura, não para apostar sozinha.
+Terceiro botão em Filtros, ao lado de Modo seguro e Modo arriscado (só um de cada vez). Usa só os mercados que o **Modo seguro não usa** (golos por parte, margem, intervalo/final, escanteios, cartões...), para os dois modos darem escolhas diferentes. Escolhe a opção mais provável (chance corrigida pelo histórico), sem resultado exato, sem "empate anula" e sem os "mais de 0,5", com teto de 85%. Teste nos jogos já terminados (637): previsto 78%, real 75%, odd justa média 1,29.
 
 ### Modo arriscado
 Em Filtros, ao lado do "Modo seguro": cada jogo mostra a opção de qualquer mercado (golos, resultado, 1.ª/2.ª parte, margem, intervalo/final, escanteios, cartões; sem resultado exato nem "empate anula") com chance entre 30% e 45% (a maior dentro dessa faixa), odd justa de cerca de 2,2 a 3,3. Teste com 619 jogos: previsto 42%, real 40%, odd média 2,4. Liga um e desliga o outro. É uma odd alta por falhar mais: não é "valor" garantido, porque a app não tem as odds das casas.
