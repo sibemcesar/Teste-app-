@@ -212,6 +212,10 @@ Quando um dia não tem jogos, o site mostra uma bola-avatar a flutuar (SVG próp
 ### Construtor de aposta mais realista (16/12)
 Teste com 550 jogos terminados (golos, sem escanteios/cartões): as probabilidades das sugestões estavam bem calibradas, mas os níveis "arriscada" (12–28%) e os grupos temáticos (a partir de 15%) acertavam só 1 em 6 ou 7. Agora só se sugerem combinações com chance ≥ 30%: "Mais segura" 62–88% (real ≈ 67%), "Equilibrada" 45–62% (≈ 52%), "Mais arriscada" 30–45% (≈ 36%); 2.ª parte, 1.ª parte, golos por equipa e escanteios/cartões, só a partir de 40% (≈ 43–46%).
 
+### Jogo a decorrer
+
+Nos jogos sem resultado final aparece, por cima do cartão, **A decorrer** (quando a API já diz que está a jogar; **Intervalo** se estiver parado), **A decorrer (estimado)** (pelo relógio: do início até 2 h 15 depois) ou **A aguardar resultado** (passou esse tempo e o resultado final ainda não chegou, até 8 h). Jogos adiados, cancelados ou suspensos não mostram nada. O aviso é redesenhado de minuto a minuto. Limite: no plano gratuito da football-data o estado chega com atraso e os dados só atualizam de hora em hora, por isso não há placar ao vivo.
+
 ### Modo total
 
 Terceiro botão em Filtros, ao lado de Modo seguro e Modo arriscado (só um de cada vez). Usa **todos** os mercados (golos, partes, margem, intervalo/final, escanteios, cartões...), sem resultado exato, sem "empate anula" e sem os "mais de 0,5", com chance (calibrada) até 85%. Nunca repete a opção nem o mercado que o Modo seguro escolheria nesse jogo. Para dar variedade (sem isto saía quase sempre "2.ª parte menos de 2,5"), entre os mercados até 8 pontos abaixo do melhor escolhe um de forma estável por jogo (`TOTAL_BAND`). Teste nos jogos já terminados (637): previsto 79%, real 77%, odd justa média 1,26, com 12 mercados diferentes.

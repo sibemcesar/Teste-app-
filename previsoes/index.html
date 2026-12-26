@@ -226,6 +226,12 @@
   .tip{display:flex;align-items:center;gap:8px;background:#161a22;border-radius:10px;padding:8px 10px 8px 14px;box-shadow:inset 4px 0 0 var(--line)}
   .tip.c-alta{box-shadow:inset 4px 0 0 var(--ok)}.tip.c-media{box-shadow:inset 4px 0 0 var(--warn)}.tip.c-baixa{box-shadow:inset 4px 0 0 var(--bad)}
   .tip .pill{flex:1;min-width:0}
+  .lvrow{margin:0 0 8px}
+  .lvrow .live,.lvrow .wait{margin-right:0}
+  .live{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:#3a1d22;color:#ff7b7b;margin-right:6px;white-space:nowrap}
+  .live i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#ff4d4d;margin-right:5px;animation:blink 1.2s infinite}
+  .wait{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--card2);color:var(--mut);margin-right:6px;white-space:nowrap}
+  @keyframes blink{50%{opacity:.25}}
   .cb{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--card2);color:var(--mut)}
   .cb.c-alta{background:var(--okbg);color:var(--ok)}.cb.c-media{background:#3a2f12;color:var(--warn)}.cb.c-baixa{background:#3a1a1a;color:var(--bad)}
   .x12{display:flex;height:8px;border-radius:6px;overflow:hidden;margin:12px 0 5px;background:var(--card2)}
@@ -749,7 +755,7 @@
       }
     }
     var badge = m.finished ? 'terminado' : (p ? '<span data-help="conf" class="cb ' + cClass(safeOn ? (safePick(p) || p.best).confidence : p.best.confidence) + '">Confiança ' + esc(safeOn ? (safePick(p) || p.best).confidence : p.best.confidence) + '</span>' : '');
-    return '<div class="card"><div class="top"><span>' + esc(hhmm(m.startingAt)) + '</span>' + (!m.finished && p ? '<button type="button" class="sh" data-share="' + esc(m.id) + '">Partilhar</button><button type="button" class="sh' + (slipHas(m.id) ? ' on' : '') + '" data-slip="' + esc(m.id) + '">' + (slipHas(m.id) ? 'No boletim ✓' : '+ Boletim') + '</button>' : '') + '<span>' + badge + '</span></div>' +
+    return '<div class="card">' + (liveHtml(m) ? '<div class="lvrow">' + liveHtml(m) + '</div>' : '') + '<div class="top"><span>' + esc(hhmm(m.startingAt)) + '</span>' + (!m.finished && p ? '<button type="button" class="sh" data-share="' + esc(m.id) + '">Partilhar</button><button type="button" class="sh' + (slipHas(m.id) ? ' on' : '') + '" data-slip="' + esc(m.id) + '">' + (slipHas(m.id) ? 'No boletim ✓' : '+ Boletim') + '</button>' : '') + '<span>' + badge + '</span></div>' +
       '<div class="teams"><div class="team">' + crest(m.home) + '<span class="cp" data-copy="' + esc(m.home.name) + '">' + esc(m.home.name) + '</span>' + star(FAV.t[m.home.name], 'data-favt', m.home.name) + '</div>' +
       '<div class="mid cp" data-copy="' + esc(m.home.name + ' vs ' + m.away.name) + '">' + esc(mid) + '</div>' +
       '<div class="team">' + crest(m.away) + '<span class="cp" data-copy="' + esc(m.away.name) + '">' + esc(m.away.name) + '</span>' + star(FAV.t[m.away.name], 'data-favt', m.away.name) + '</div></div>' + tipHtml + rows + '</div>';
@@ -1186,6 +1192,22 @@
   }, true);
   var plain = function (t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); };
 
+  // jogo a decorrer: pelo estado da API quando ela já o diz; senão estimado pelo relógio (início até ~2 h 15 depois, ainda sem resultado final)
+  function liveInfo(m) {
+    if (!m || m.finished) return null;
+    var st = String(m.state || '').toUpperCase();
+    if (/POSTPON|CANCEL|SUSPEND|AWARD|ABANDON/.test(st)) return null;
+    if (/IN_PLAY|PAUSED|LIVE/.test(st)) return { est: false, label: st === 'PAUSED' ? 'Intervalo' : 'A decorrer' };
+    var t = Date.parse(m.startingAt), now = Date.now();
+    if (!isFinite(t) || now < t) return null;
+    if (now < t + 135 * 60000) return { est: true, label: 'A decorrer (estimado)' };
+    if (now < t + 8 * 3600000) return { est: true, wait: true, label: 'A aguardar resultado' };
+    return null;
+  }
+  function liveHtml(m) {
+    var l = liveInfo(m);
+    return l ? (l.wait ? '<span class="wait">' + l.label + '</span>' : '<span class="live"><i></i>' + l.label + '</span>') : '';
+  }
   function render() {
     if (!cache) return;
     var back = cache.back, d = cache.d, date = utcDay(back), past = back > 0;
@@ -1322,6 +1344,13 @@
   $('#safeBtn').addEventListener('click', function () { var b = this; withBusy(b, function () { riskOn = false; totalOn = false; safeOn = !safeOn; safeRender(); return (safeOn ? loadCal() : Promise.resolve()).then(render); }); });
   $('#riskBtn').addEventListener('click', function () { var b = this; withBusy(b, function () { totalOn = false; riskOn = !riskOn; safeOn = riskOn; safeRender(); return (safeOn ? loadCal() : Promise.resolve()).then(render); }); });
   $('#totalBtn').addEventListener('click', function () { var b = this; withBusy(b, function () { riskOn = false; totalOn = !totalOn; safeOn = totalOn; safeRender(); return (safeOn ? loadCal() : Promise.resolve()).then(render); }); });
+  // a cada minuto: se algum jogo começou/acabou, redesenha para mudar o aviso "a decorrer"
+  var liveSig = '';
+  setInterval(function () {
+    if (!cache || !cache.d || !cache.d.matches) return;
+    var sig = cache.d.matches.map(function (m) { var l = liveInfo(m); return l ? l.label : ''; }).join('|');
+    if (sig !== liveSig) { var first = liveSig === ''; liveSig = sig; if (!first && !perfOn) render(); }
+  }, 60000);
   $('#q').addEventListener('input', function () { if (!perfOn) render(); });
   $('#perf').addEventListener('click', function () { var b = this; if (perfOn) showDay(current, false, b); else withBusy(b, function () { return showStats(); }); });
   buildBar();
