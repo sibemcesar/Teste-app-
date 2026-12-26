@@ -216,6 +216,10 @@ Teste com 550 jogos terminados (golos, sem escanteios/cartões): as probabilidad
 
 Nos jogos sem resultado final aparece, por cima do cartão, **A decorrer** (quando a API já diz que está a jogar; **Intervalo** se estiver parado), **A decorrer (estimado)** (pelo relógio: do início até 2 h 15 depois) ou **A aguardar resultado** (passou esse tempo e o resultado final ainda não chegou, até 8 h). Jogos adiados, cancelados ou suspensos não mostram nada. O aviso é redesenhado de minuto a minuto. Limite: no plano gratuito da football-data o estado chega com atraso e os dados só atualizam de hora em hora, por isso não há placar ao vivo.
 
+### Os modos nos jogos terminados
+
+Com Modo seguro, arriscado ou total ligado, os jogos já terminados mostram a opção que **esse modo** teria escolhido (com a previsão registada antes do jogo) e se entrou (✔/✖). No topo do dia aparece o resumo: quantas entraram e o saldo apostando 1 em cada jogo com a odd justa do modelo (as odds das casas costumam ser mais baixas, por isso é só uma indicação). Só contam os jogos com previsão registada antes do início.
+
 ### Modo total
 
 Terceiro botão em Filtros, ao lado de Modo seguro e Modo arriscado (só um de cada vez). Usa **todos** os mercados (golos, partes, margem, intervalo/final, escanteios, cartões...), sem resultado exato, sem "empate anula" e sem os "mais de 0,5", com chance (calibrada) até 85%. Nunca repete a opção nem o mercado que o Modo seguro escolheria nesse jogo. Para dar variedade (sem isto saía quase sempre "2.ª parte menos de 2,5"), entre os mercados até 8 pontos abaixo do melhor escolhe um de forma estável por jogo (`TOTAL_BAND`). Teste nos jogos já terminados (637): previsto 79%, real 77%, odd justa média 1,26, com 12 mercados diferentes.

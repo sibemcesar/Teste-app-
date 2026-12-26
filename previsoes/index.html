@@ -226,6 +226,8 @@
   .tip{display:flex;align-items:center;gap:8px;background:#161a22;border-radius:10px;padding:8px 10px 8px 14px;box-shadow:inset 4px 0 0 var(--line)}
   .tip.c-alta{box-shadow:inset 4px 0 0 var(--ok)}.tip.c-media{box-shadow:inset 4px 0 0 var(--warn)}.tip.c-baixa{box-shadow:inset 4px 0 0 var(--bad)}
   .tip .pill{flex:1;min-width:0}
+  .sum .pos{color:#5ee08a}
+  .sum .neg{color:#ff7b7b}
   .lvrow{margin:0 0 8px}
   .lvrow .live,.lvrow .wait{margin-right:0}
   .live{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:#3a1d22;color:#ff7b7b;margin-right:6px;white-space:nowrap}
@@ -726,7 +728,7 @@
       tipHtml = '<div class="tip"><span class="lbl">Sem dados suficientes para prever este jogo</span></div>';
     } else {
       var b = p.best;
-      if (safeOn && !m.finished) { var sp = safePick(p); if (sp) b = sp; }
+      if (safeOn) { var sp = safePick(p); if (sp) b = sp; }
       var cs = null;
       p.groups.forEach(function (g) { if (g.key === 'cs' && g.options[0]) cs = g.options[0]; });
       tipHtml = '<div class="tip ' + cClass(b.confidence) + '"><span class="pill">' + esc(b.short || b.label) + ': ' + esc(b.pickLabel) +
@@ -845,7 +847,7 @@
       (g.options || []).forEach(function (o) {
         var e = calibrated(o.prob);
         if (e < 0.3 || e >= 0.45) return;
-        cands.push({ id: o.id, short: SAFE_KEYS[g.key] ? 'Mais odd' : (g.short || g.label), pickLabel: SAFE_KEYS[g.key] ? plainPick(g.key, o.label) : o.label, prob: e, raw: o.prob, confidence: 'baixa', hit: null });
+        cands.push({ id: o.id, short: SAFE_KEYS[g.key] ? 'Mais odd' : (g.short || g.label), pickLabel: SAFE_KEYS[g.key] ? plainPick(g.key, o.label) : o.label, prob: e, raw: o.prob, confidence: 'baixa', hit: hitOf(o) });
       });
     });
     if (!cands.length) return null;
@@ -856,6 +858,7 @@
     return near[h % near.length];
   }
   // modo seguro: a opção mais provável dos mercados de golos/resultado (sem "mais de 0,5", chance até 90%)
+  function hitOf(o) { return o.hit === true || o.hit === false || o.hit === 'void' ? o.hit : null; }
   var SAFE_CAP = 0.9;
   function safeBest(p) {
     var best = null;
@@ -865,7 +868,7 @@
         if (/:o0\.5$/.test(String(o.id))) return; // "mais de 0,5" quase sempre acontece e paga ~1,06
         var e = calibrated(o.prob);
         if (e > SAFE_CAP) return;
-        if (!best || e > best.prob || (e === best.prob && o.prob > best.raw)) best = { id: o.id, key: g.key, short: 'Mais seguro', pickLabel: plainPick(g.key, o.label), prob: e, raw: o.prob, confidence: e >= 0.8 ? 'alta' : e >= 0.65 ? 'média' : 'baixa', hit: null };
+        if (!best || e > best.prob || (e === best.prob && o.prob > best.raw)) best = { id: o.id, key: g.key, short: 'Mais seguro', pickLabel: plainPick(g.key, o.label), prob: e, raw: o.prob, confidence: e >= 0.8 ? 'alta' : e >= 0.65 ? 'média' : 'baixa', hit: hitOf(o) };
       });
     });
     return best;
@@ -882,7 +885,7 @@
         if (/:o0\.5$/.test(String(o.id))) return;
         var e = calibrated(o.prob);
         if (e > TOTAL_CAP) return;
-        cands.push({ id: o.id, key: g.key, short: SAFE_KEYS[g.key] ? 'Mais seguro' : (g.short || g.label), pickLabel: SAFE_KEYS[g.key] ? plainPick(g.key, o.label) : o.label, prob: e, raw: o.prob, confidence: e >= 0.8 ? 'alta' : e >= 0.65 ? 'média' : 'baixa', hit: null });
+        cands.push({ id: o.id, key: g.key, short: SAFE_KEYS[g.key] ? 'Mais seguro' : (g.short || g.label), pickLabel: SAFE_KEYS[g.key] ? plainPick(g.key, o.label) : o.label, prob: e, raw: o.prob, confidence: e >= 0.8 ? 'alta' : e >= 0.65 ? 'média' : 'baixa', hit: hitOf(o) });
       });
     });
     if (!cands.length) return null;
@@ -1233,16 +1236,20 @@
         html += '<div class="found">' + d.matches.length + (d.matches.length === 1 ? ' jogo encontrado' : ' jogos encontrados') + '</div>';
       }
       if (past || (back === 0 && !d.win)) { // resumo de acertos do dia (só dicas registadas antes do jogo)
-        var pre = { t: 0, ok: 0 }, rec = { t: 0, ok: 0 };
+        var pre = { t: 0, ok: 0, u: 0 }, rec = { t: 0, ok: 0, u: 0 };
+        var mn = riskOn ? 'Modo arriscado' : totalOn ? 'Modo total' : safeOn ? 'Modo seguro' : '';
+        var us = function (g) { return mn && g.t ? '<p>Saldo apostando 1 em cada, com a odd justa do modelo: <b class="' + (g.u >= 0 ? 'pos' : 'neg') + '">' + (g.u >= 0 ? '+' : '−') + Math.abs(g.u).toFixed(1).replace('.', ',') + '</b>. Nas casas de apostas a odd costuma ser mais baixa.</p>' : ''; };
         d.matches.forEach(function (m) {
           var p = norm(m.prediction);
-          if (!m.finished || !p || (p.best.hit !== true && p.best.hit !== false)) return;
-          var g = m.preGame ? pre : rec; g.t++; if (p.best.hit) g.ok++;
+          if (!m.finished || !p) return;
+          var pk = safeOn ? (safePick(p) || p.best) : p.best;
+          if (pk.hit !== true && pk.hit !== false) return;
+          var g = m.preGame ? pre : rec; g.t++; if (pk.hit) { g.ok++; g.u += 1 / pk.prob - 1; } else g.u -= 1;
         });
         var left = past ? 0 : d.matches.filter(function (m) { return !m.finished && norm(m.prediction); }).length;
-        if (pre.t && !past) html += '<div class="sum">Hoje: <b>' + pre.ok + ' de ' + pre.t + '</b> dicas certas (' + Math.round(100 * pre.ok / pre.t) + '%)' + (left ? ' · ainda faltam ' + left + (left === 1 ? ' jogo' : ' jogos') : '') +
+        if (pre.t && !past) html += '<div class="sum">' + (mn ? mn + ' · ' : '') + 'Hoje: <b>' + pre.ok + ' de ' + pre.t + '</b> dicas certas (' + Math.round(100 * pre.ok / pre.t) + '%)' + (left ? ' · ainda faltam ' + left + (left === 1 ? ' jogo' : ' jogos') : '') + us(pre) +
           (rec.t ? '<p>Mais ' + rec.t + ' jogo(s) calculados depois de terminarem, que não entram na conta.</p>' : '') + '</div>';
-        else if (pre.t) html += '<div class="sum">Dicas registadas antes do jogo: <b>' + pre.ok + '/' + pre.t + '</b> certas (' + Math.round(100 * pre.ok / pre.t) + '%)' +
+        else if (pre.t) html += '<div class="sum">' + (mn ? mn + ' · ' : '') + 'Dicas registadas antes do jogo: <b>' + pre.ok + '/' + pre.t + '</b> certas (' + Math.round(100 * pre.ok / pre.t) + '%)' + us(pre) +
           (rec.t ? '<p>Mais ' + rec.t + ' jogo(s) calculados depois de terminarem, que não entram na conta.</p>' : '') + '</div>';
         else if (rec.t && !past && !left) { /* hoje só com jogos calculados depois: sem resumo */ }
         else if (rec.t) html += '<div class="sum">Calculadas depois dos jogos: <b>' + rec.ok + '/' + rec.t + '</b> (' + Math.round(100 * rec.ok / rec.t) +
