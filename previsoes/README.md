@@ -214,7 +214,7 @@ Teste com 550 jogos terminados (golos, sem escanteios/cartões): as probabilidad
 
 ### Jogo a decorrer
 
-Nos jogos sem resultado final aparece, por cima do cartão, **A decorrer** (quando a API já diz que está a jogar; **Intervalo** se estiver parado), **A decorrer (estimado)** (pelo relógio: do início até 2 h 15 depois) ou **A aguardar resultado** (passou esse tempo e o resultado final ainda não chegou, até 8 h). Jogos adiados, cancelados ou suspensos não mostram nada. O aviso é redesenhado de minuto a minuto. Limite: no plano gratuito da football-data o estado chega com atraso e os dados só atualizam de hora em hora, por isso não há placar ao vivo.
+Nos jogos sem resultado final aparece, por cima do cartão, **A decorrer** (quando a API já diz que está a jogar; **Intervalo** se estiver parado), **A decorrer (estimado)** (pelo relógio: do início até 2 h 15 depois) ou **A aguardar resultado** (passou esse tempo e o resultado final ainda não chegou, até 8 h). Jogos adiados, cancelados ou suspensos não mostram nada. Junto ao aviso há o botão **Ver resultados**, que abre no navegador a pesquisa do Google com o nome das duas equipas (o Google mostra o placar ao vivo no topo). O aviso é redesenhado de minuto a minuto. Limite: no plano gratuito da football-data o estado chega com atraso e os dados só atualizam de hora em hora, por isso não há placar ao vivo.
 
 ### Os modos nos jogos terminados
 

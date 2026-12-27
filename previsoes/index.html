@@ -228,7 +228,8 @@
   .tip .pill{flex:1;min-width:0}
   .sum .pos{color:#5ee08a}
   .sum .neg{color:#ff7b7b}
-  .lvrow{margin:0 0 8px}
+  .lvrow{margin:0 0 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .lvbtn{font-size:12px;font-weight:700;padding:4px 11px;border-radius:999px;border:1px solid var(--acc);color:var(--acc);text-decoration:none;white-space:nowrap}
   .lvrow .live,.lvrow .wait{margin-right:0}
   .live{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:#3a1d22;color:#ff7b7b;margin-right:6px;white-space:nowrap}
   .live i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#ff4d4d;margin-right:5px;animation:blink 1.2s infinite}
@@ -757,7 +758,7 @@
       }
     }
     var badge = m.finished ? 'terminado' : (p ? '<span data-help="conf" class="cb ' + cClass(safeOn ? (safePick(p) || p.best).confidence : p.best.confidence) + '">Confiança ' + esc(safeOn ? (safePick(p) || p.best).confidence : p.best.confidence) + '</span>' : '');
-    return '<div class="card">' + (liveHtml(m) ? '<div class="lvrow">' + liveHtml(m) + '</div>' : '') + '<div class="top"><span>' + esc(hhmm(m.startingAt)) + '</span>' + (!m.finished && p ? '<button type="button" class="sh" data-share="' + esc(m.id) + '">Partilhar</button><button type="button" class="sh' + (slipHas(m.id) ? ' on' : '') + '" data-slip="' + esc(m.id) + '">' + (slipHas(m.id) ? 'No boletim ✓' : '+ Boletim') + '</button>' : '') + '<span>' + badge + '</span></div>' +
+    return '<div class="card">' + (liveHtml(m) ? '<div class="lvrow">' + liveHtml(m) + '<a class="lvbtn" target="_blank" rel="noopener noreferrer" href="https://www.google.com/search?q=' + encodeURIComponent(m.home.name + ' vs ' + m.away.name + ' resultado ao vivo') + '">Ver resultados</a></div>' : '') + '<div class="top"><span>' + esc(hhmm(m.startingAt)) + '</span>' + (!m.finished && p ? '<button type="button" class="sh" data-share="' + esc(m.id) + '">Partilhar</button><button type="button" class="sh' + (slipHas(m.id) ? ' on' : '') + '" data-slip="' + esc(m.id) + '">' + (slipHas(m.id) ? 'No boletim ✓' : '+ Boletim') + '</button>' : '') + '<span>' + badge + '</span></div>' +
       '<div class="teams"><div class="team">' + crest(m.home) + '<span class="cp" data-copy="' + esc(m.home.name) + '">' + esc(m.home.name) + '</span>' + star(FAV.t[m.home.name], 'data-favt', m.home.name) + '</div>' +
       '<div class="mid cp" data-copy="' + esc(m.home.name + ' vs ' + m.away.name) + '">' + esc(mid) + '</div>' +
       '<div class="team">' + crest(m.away) + '<span class="cp" data-copy="' + esc(m.away.name) + '">' + esc(m.away.name) + '</span>' + star(FAV.t[m.away.name], 'data-favt', m.away.name) + '</div></div>' + tipHtml + rows + '</div>';
