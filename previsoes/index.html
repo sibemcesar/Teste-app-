@@ -228,6 +228,15 @@
   .tip .pill{flex:1;min-width:0}
   .sum .pos{color:#5ee08a}
   .sum .neg{color:#ff7b7b}
+  .mrow{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;border:1px solid var(--line);color:var(--tx);border-radius:12px;padding:10px 12px;margin-top:8px;font:inherit;cursor:pointer}
+  .mrow.on{border-color:var(--acc);background:#1d2740}
+  .mrow small,.mg small{display:block;color:var(--mut);font-size:11px;font-weight:400}
+  .mrow .mv{text-align:right;font-size:13px}
+  .mrow i{font-style:normal;font-weight:700}
+  .mrow i.pos{color:#5ee08a}.mrow i.neg{color:#ff7b7b}
+  .mlist{margin:6px 0 2px;border-left:2px solid var(--line);padding-left:10px}
+  .mg{display:flex;gap:8px;align-items:flex-start;font-size:12px;padding:5px 0}
+  .mg .ok{font-weight:700;width:16px}.mg .ok.y{color:#5ee08a}.mg .ok.n{color:#ff7b7b}
   .lvrow{margin:0 0 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .lvbtn{font-size:12px;font-weight:700;padding:4px 11px;border-radius:999px;border:1px solid var(--acc);color:var(--acc);text-decoration:none;white-space:nowrap}
   .lvrow .live,.lvrow .wait{margin-right:0}
@@ -316,6 +325,7 @@
 </div>
 
 <script src="lib/engine.js"></script>
+<script src="lib/modes.js"></script>
 <script>
 (function () {
   'use strict';
@@ -831,72 +841,8 @@
     (calBins || []).forEach(function (b) { if (pr >= b.from && pr < b.to && b.n >= 100) r = b.hits / b.n; });
     return r === null ? pr : Math.min(pr, r);
   }
-  function plainPick(key, label) {
-    var l = label.replace(/ \(1X\)| \(12\)| \(X2\)/, '');
-    if (key === 'ou') return l + ' golos no jogo';
-    if (key === 'th') return l + ' golos da casa';
-    if (key === 'ta') return l + ' golos do visitante';
-    if (key === 'btts') return 'Ambas as equipas marcam: ' + l;
-    return l;
-  }
-  // modo arriscado: usa todos os mercados (1.ª e 2.ª parte, margem, intervalo/final, escanteios, cartões...), menos resultado exato e "empate anula"
-  var RISK_SKIP = { cs: 1, dnb: 1 };
-  function riskPick(p) {
-    var cands = [];
-    p.groups.forEach(function (g) {
-      if (RISK_SKIP[g.key]) return;
-      (g.options || []).forEach(function (o) {
-        var e = calibrated(o.prob);
-        if (e < 0.3 || e >= 0.45) return;
-        cands.push({ id: o.id, short: SAFE_KEYS[g.key] ? 'Mais odd' : (g.short || g.label), pickLabel: SAFE_KEYS[g.key] ? plainPick(g.key, o.label) : o.label, prob: e, raw: o.prob, confidence: 'baixa', hit: hitOf(o) });
-      });
-    });
-    if (!cands.length) return null;
-    var top = Math.max.apply(null, cands.map(function (c) { return c.prob; }));
-    // entre as quase tão prováveis como a melhor escolhe uma de forma estável por jogo (para não saírem sempre os mesmos mercados)
-    var near = cands.filter(function (c) { return c.prob >= top - 0.04; });
-    var h = Math.abs(Math.round(((p.xg && p.xg[0]) || 0) * 1000) + Math.round(((p.xg && p.xg[1]) || 0) * 7919));
-    return near[h % near.length];
-  }
-  // modo seguro: a opção mais provável dos mercados de golos/resultado (sem "mais de 0,5", chance até 90%)
-  function hitOf(o) { return o.hit === true || o.hit === false || o.hit === 'void' ? o.hit : null; }
-  var SAFE_CAP = 0.9;
-  function safeBest(p) {
-    var best = null;
-    p.groups.forEach(function (g) {
-      if (!SAFE_KEYS[g.key]) return;
-      (g.options || []).forEach(function (o) {
-        if (/:o0\.5$/.test(String(o.id))) return; // "mais de 0,5" quase sempre acontece e paga ~1,06
-        var e = calibrated(o.prob);
-        if (e > SAFE_CAP) return;
-        if (!best || e > best.prob || (e === best.prob && o.prob > best.raw)) best = { id: o.id, key: g.key, short: 'Mais seguro', pickLabel: plainPick(g.key, o.label), prob: e, raw: o.prob, confidence: e >= 0.8 ? 'alta' : e >= 0.65 ? 'média' : 'baixa', hit: hitOf(o) };
-      });
-    });
-    return best;
-  }
-  // modo total: usa TODOS os mercados (golos, partes, margem, intervalo/final, escanteios, cartões...), menos resultado exato, "empate anula" e "mais de 0,5",
-  // com chance até 85%. Para não repetir o modo seguro, não usa a opção nem o mercado que o modo seguro escolheria nesse jogo.
-  // Para dar variedade (senão saía sempre o mesmo mercado), entre os mercados quase tão prováveis como o melhor (até 8 pontos abaixo) escolhe um de forma estável por jogo
-  var TOTAL_CAP = 0.85, TOTAL_BAND = 0.08;
-  function totalPick(p) {
-    var sg = safeBest(p), cands = [];
-    p.groups.forEach(function (g) {
-      if (RISK_SKIP[g.key] || (sg && g.key === sg.key)) return;
-      (g.options || []).forEach(function (o) {
-        if (/:o0\.5$/.test(String(o.id))) return;
-        var e = calibrated(o.prob);
-        if (e > TOTAL_CAP) return;
-        cands.push({ id: o.id, key: g.key, short: SAFE_KEYS[g.key] ? 'Mais seguro' : (g.short || g.label), pickLabel: SAFE_KEYS[g.key] ? plainPick(g.key, o.label) : o.label, prob: e, raw: o.prob, confidence: e >= 0.8 ? 'alta' : e >= 0.65 ? 'média' : 'baixa', hit: hitOf(o) });
-      });
-    });
-    if (!cands.length) return null;
-    var top = Math.max.apply(null, cands.map(function (c) { return c.prob; }));
-    var near = cands.filter(function (c) { return c.prob >= top - TOTAL_BAND; });
-    var fams = []; near.forEach(function (c) { if (fams.indexOf(c.key) < 0) fams.push(c.key); }); fams.sort();
-    var h = Math.abs(Math.round(((p.xg && p.xg[0]) || 0) * 1000) + Math.round(((p.xg && p.xg[1]) || 0) * 7919));
-    var fam = fams[h % fams.length];
-    return near.filter(function (c) { return c.key === fam; }).sort(function (a, b) { return b.prob - a.prob; })[0];
-  }
+  var MD = Modes.make(function (p) { return calibrated(p); });
+  var plainPick = MD.plainPick, RISK_SKIP = MD.RISK_SKIP, hitOf = MD.hitOf, riskPick = MD.riskPick, safeBest = MD.safeBest, totalPick = MD.totalPick;
   function safePick(p) {
     if (totalOn) { var tp = totalPick(p); if (tp) return tp; }
     if (riskOn) { var rp = riskPick(p); if (rp) return rp; }
@@ -1075,6 +1021,42 @@
     }
     return h + '</div>';
   }
+  // resumo dos modos seguro / total / arriscado por período (data/modos.json, feito pelo gerador)
+  var modosRows = null, modPeriod = '30', modSel = -1;
+  var MODOS = [['Modo seguro', 'Só golos e resultado, chance até 90%'], ['Modo total', 'Todos os mercados, sem repetir o seguro'], ['Modo arriscado', 'Chance de 30% a 45%, odd maior']];
+  function loadModos() {
+    if (modosRows) return Promise.resolve(modosRows);
+    if (DEMO) { modosRows = []; return Promise.resolve(modosRows); }
+    return fetch(DATA_BASE + 'modos.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { modosRows = (j && j.rows) || []; return modosRows; }).catch(function () { modosRows = []; return modosRows; });
+  }
+  function renderModos(R) {
+    var box = $('#modbox'); if (!box || !perfOn) return;
+    if (!R || !R.length) { box.innerHTML = ''; return; }
+    var days = modPeriod === 'all' ? 99999 : +modPeriod, cut = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
+    var rows = R.filter(function (r) { return r[0] >= cut; });
+    var h = '<div class="pbox"><h3>Resultado de cada modo</h3><div class="seg" style="grid-template-columns:repeat(4,1fr)">' +
+      [['1', 'Hoje'], ['7', '7 dias'], ['30', '30 dias'], ['all', 'Tudo']].map(function (p) { return '<button data-p="' + p[0] + '" class="' + (modPeriod === p[0] ? 'on' : '') + '">' + p[1] + '</button>'; }).join('') + '</div>';
+    if (!rows.length) { box.innerHTML = h + '<p class="note" style="margin:0">Sem jogos terminados neste período.</p></div>'; bindModos(box); return; }
+    MODOS.forEach(function (m, k) {
+      var rs = rows.filter(function (r) { return r[4][k]; }), n = rs.length, hit = 0, pr = 0, u = 0;
+      rs.forEach(function (r) { var c = r[4][k]; hit += c[2]; pr += c[1]; u += c[2] ? 1 / c[1] - 1 : -1; });
+      h += '<button type="button" class="mrow' + (modSel === k ? ' on' : '') + '" data-k="' + k + '"><span class="mn"><b>' + m[0] + '</b><small>' + m[1] + '</small></span>' +
+        '<span class="mv"><b>' + hit + '/' + n + '</b> ' + (n ? Math.round(hit / n * 100) : 0) + '%<small>previsto ' + (n ? Math.round(pr / n * 100) : 0) + '% · saldo <i class="' + (u >= 0 ? 'pos' : 'neg') + '">' + (u >= 0 ? '+' : '−') + Math.abs(u).toFixed(1).replace('.', ',') + '</i></small></span></button>';
+      if (modSel === k) {
+        h += '<div class="mlist">' + rs.slice().sort(function (a, b) { return a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : 0; }).slice(0, 80).map(function (r) {
+          var c = r[4][k], dd = r[0].slice(8, 10) + '/' + r[0].slice(5, 7);
+          return '<div class="mg"><span class="ok ' + (c[2] ? 'y' : 'n') + '">' + (c[2] ? '✔' : '✖') + '</span><span><b>' + esc(r[1]) + ' – ' + esc(r[2]) + '</b><small>' + dd + ' · ' + esc(c[0]) + ' · ' + Math.round(c[1] * 100) + '%</small></span></div>';
+        }).join('') + (n > 80 ? '<p class="note">Mostrados os 80 mais recentes.</p>' : '') + '</div>';
+      }
+    });
+    box.innerHTML = h + '<p class="note" style="margin:8px 0 0">Só jogos com previsão registada antes do início. O saldo é apostando 1 em cada jogo com a odd justa do modelo; as casas costumam pagar menos, por isso é só uma indicação. A chance de cada escolha é corrigida com o mesmo histórico, por isso os números do passado são um pouco otimistas.</p></div>';
+    bindModos(box);
+  }
+  function bindModos(box) {
+    box.querySelectorAll('.seg button').forEach(function (b) { b.addEventListener('click', function () { modPeriod = b.dataset.p; renderModos(modosRows); }); });
+    box.querySelectorAll('.mrow').forEach(function (b) { b.addEventListener('click', function () { modSel = modSel === +b.dataset.k ? -1 : +b.dataset.k; renderModos(modosRows); }); });
+  }
   function pct1(x) { return Math.round(x * 100) + '%'; }
   function verdict(n, avg, rate) {
     if (n < 30) return '<span class="r">amostra pequena</span>';
@@ -1125,6 +1107,7 @@
         }
         $('#view').innerHTML = html + modelBox(model);
       }
+      if (S.games) { var mb = document.createElement('div'); mb.id = 'modbox'; var sg = $('#view').querySelector('.seg'); if (sg && sg.nextSibling) sg.parentNode.insertBefore(mb, sg.nextSibling); else $('#view').appendChild(mb); loadModos().then(function (R) { renderModos(R); }); }
       $('#view').querySelectorAll('.seg button').forEach(function (b) { b.addEventListener('click', function () { perfMode = b.dataset.m; showStats(); }); });
     }).catch(fail);
   }

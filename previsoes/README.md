@@ -216,6 +216,10 @@ Teste com 550 jogos terminados (golos, sem escanteios/cartões): as probabilidad
 
 Nos jogos sem resultado final aparece, por cima do cartão, **A decorrer** (quando a API já diz que está a jogar; **Intervalo** se estiver parado), **A decorrer (estimado)** (pelo relógio: do início até 2 h 15 depois) ou **A aguardar resultado** (passou esse tempo e o resultado final ainda não chegou, até 8 h). Jogos adiados, cancelados ou suspensos não mostram nada. Junto ao aviso há o botão **Ver resultados**, que abre no navegador a pesquisa do Google com o nome das duas equipas (o Google mostra o placar ao vivo no topo). O aviso é redesenhado de minuto a minuto. Limite: no plano gratuito da football-data o estado chega com atraso e os dados só atualizam de hora em hora, por isso não há placar ao vivo.
 
+### Resultado de cada modo por período
+
+No separador **Desempenho**, a caixa "Resultado de cada modo" mostra, para Hoje, 7 dias, 30 dias ou Tudo, quantos jogos cada modo (seguro, total, arriscado) teria acertado, a chance prevista e o saldo (1 em cada jogo, odd justa do modelo). Tocar num modo abre a lista dos jogos com ✔/✖ (os 80 mais recentes). Vem de `data/modos.json`, que o gerador refaz a cada execução com `lib/modes.js`, o mesmo código que o site usa para escolher a dica de cada modo. Só entram jogos com previsão registada antes do início. Nota: a chance de cada escolha é corrigida com o histórico (o mesmo que contém esses jogos), por isso os números do passado são um pouco otimistas, sobretudo no modo arriscado.
+
 ### Os modos nos jogos terminados
 
 Com Modo seguro, arriscado ou total ligado, os jogos já terminados mostram a opção que **esse modo** teria escolhido (com a previsão registada antes do jogo) e se entrou (✔/✖). No topo do dia aparece o resumo: quantas entraram e o saldo apostando 1 em cada jogo com a odd justa do modelo (as odds das casas costumam ser mais baixas, por isso é só uma indicação). Só contam os jogos com previsão registada antes do início.

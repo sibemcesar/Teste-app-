@@ -7,6 +7,7 @@ const path = require('path');
 const E = require('../lib/engine');
 const S = require('../lib/stats');
 const L = require('../lib/learn');
+const Modes = require('../lib/modes');
 const { sameGame } = require('../lib/same');
 
 const DATA = path.join(__dirname, '..', 'data');
@@ -188,6 +189,15 @@ async function main() {
       console.log('desempenho atualizado:', stats.all.games, 'jogos analisados');
     }
   } catch (e) { console.error('desempenho: erro', e.message); }
+  // o que cada modo (seguro, total, arriscado) teria escolhido nos jogos já terminados: alimenta o resumo por período no separador Desempenho
+  try {
+    const days = fs.readdirSync(DATA).filter((f) => /^\d{4}-\d\d-\d\d\.json$/.test(f)).sort().map((f) => readJson(path.join(DATA, f))).filter(Boolean);
+    const bins = ((readJson(path.join(DATA, 'desempenho.json')) || {}).all || {}).bins || [];
+    const rows = Modes.build(days, bins);
+    const file = path.join(DATA, 'modos.json'), txt = JSON.stringify({ v: 1, rows }) + '\n';
+    let old = ''; try { old = fs.readFileSync(file, 'utf8'); } catch (e) { /* ainda não existe */ }
+    if (old !== txt) { fs.writeFileSync(file, txt); console.log('modos atualizados:', rows.length, 'jogos'); }
+  } catch (e) { console.error('modos: erro', e.message); }
   // aprendizagem: reajusta o modelo se houver jogos suficientes e o ganho for confirmado em jogos não vistos
   try {
     const days = fs.readdirSync(DATA).filter((f) => /^\d{4}-\d\d-\d\d\.json$/.test(f)).map((f) => readJson(path.join(DATA, f))).filter(Boolean);
