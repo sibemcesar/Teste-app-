@@ -60,7 +60,7 @@
           if (/:o0\.5$/.test(String(o.id))) return;
           var e = calibrated(o.prob);
           if (e > TOTAL_CAP) return;
-          cands.push({ id: o.id, key: g.key, short: SAFE_KEYS[g.key] ? 'Mais seguro' : (g.short || g.label), pickLabel: SAFE_KEYS[g.key] ? plainPick(g.key, o.label) : o.label, prob: e, raw: o.prob, confidence: e >= 0.8 ? 'alta' : e >= 0.65 ? 'média' : 'baixa', hit: hitOf(o) });
+          cands.push({ id: o.id, key: g.key, short: SAFE_KEYS[g.key] ? 'Modo total' : (g.short || g.label), pickLabel: SAFE_KEYS[g.key] ? plainPick(g.key, o.label) : o.label, prob: e, raw: o.prob, confidence: e >= 0.8 ? 'alta' : e >= 0.65 ? 'média' : 'baixa', hit: hitOf(o) });
         });
       });
       if (!cands.length) return null;

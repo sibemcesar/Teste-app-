@@ -228,6 +228,7 @@
   .tip .pill{flex:1;min-width:0}
   .sum .pos{color:#5ee08a}
   .sum .neg{color:#ff7b7b}
+  .dsel{width:100%;margin:0 0 4px;background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:9px;font:600 13px inherit}
   .mrow{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;border:1px solid var(--line);color:var(--tx);border-radius:12px;padding:10px 12px;margin-top:8px;font:inherit;cursor:pointer}
   .mrow.on{border-color:var(--acc);background:#1d2740}
   .mrow small,.mg small{display:block;color:var(--mut);font-size:11px;font-weight:400}
@@ -1022,7 +1023,7 @@
     return h + '</div>';
   }
   // resumo dos modos seguro / total / arriscado por período (data/modos.json, feito pelo gerador)
-  var modosRows = null, modPeriod = '30', modSel = -1;
+  var modosRows = null, modPeriod = '30', modSel = -1, modDay = '';
   var MODOS = [['Modo seguro', 'Só golos e resultado, chance até 90%'], ['Modo total', 'Todos os mercados, sem repetir o seguro'], ['Modo arriscado', 'Chance de 30% a 45%, odd maior']];
   function loadModos() {
     if (modosRows) return Promise.resolve(modosRows);
@@ -1034,9 +1035,13 @@
     var box = $('#modbox'); if (!box || !perfOn) return;
     if (!R || !R.length) { box.innerHTML = ''; return; }
     var days = modPeriod === 'all' ? 99999 : +modPeriod, cut = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
-    var rows = R.filter(function (r) { return r[0] >= cut; });
+    var dset = {}; R.forEach(function (r) { dset[r[0]] = (dset[r[0]] || 0) + 1; });
+    var dlist = Object.keys(dset).sort().reverse();
+    if (modDay && !dset[modDay]) modDay = '';
+    var rows = R.filter(function (r) { return modDay ? r[0] === modDay : r[0] >= cut; });
     var h = '<div class="pbox"><h3>Resultado de cada modo</h3><div class="seg" style="grid-template-columns:repeat(4,1fr)">' +
-      [['1', 'Hoje'], ['7', '7 dias'], ['30', '30 dias'], ['all', 'Tudo']].map(function (p) { return '<button data-p="' + p[0] + '" class="' + (modPeriod === p[0] ? 'on' : '') + '">' + p[1] + '</button>'; }).join('') + '</div>';
+      [['1', 'Hoje'], ['7', '7 dias'], ['30', '30 dias'], ['all', 'Tudo']].map(function (p) { return '<button data-p="' + p[0] + '" class="' + (!modDay && modPeriod === p[0] ? 'on' : '') + '">' + p[1] + '</button>'; }).join('') + '</div>' +
+      '<select class="dsel" id="modDay"><option value="">Escolher um dia…</option>' + dlist.map(function (d) { return '<option value="' + d + '"' + (modDay === d ? ' selected' : '') + '>' + d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) + ' · ' + dset[d] + (dset[d] === 1 ? ' jogo' : ' jogos') + '</option>'; }).join('') + '</select>';
     if (!rows.length) { box.innerHTML = h + '<p class="note" style="margin:0">Sem jogos terminados neste período.</p></div>'; bindModos(box); return; }
     MODOS.forEach(function (m, k) {
       var rs = rows.filter(function (r) { return r[4][k]; }), n = rs.length, hit = 0, pr = 0, u = 0;
@@ -1054,7 +1059,8 @@
     bindModos(box);
   }
   function bindModos(box) {
-    box.querySelectorAll('.seg button').forEach(function (b) { b.addEventListener('click', function () { modPeriod = b.dataset.p; renderModos(modosRows); }); });
+    box.querySelectorAll('.seg button').forEach(function (b) { b.addEventListener('click', function () { modPeriod = b.dataset.p; modDay = ''; renderModos(modosRows); }); });
+    var ds = box.querySelector('#modDay'); if (ds) ds.addEventListener('change', function () { modDay = ds.value; renderModos(modosRows); });
     box.querySelectorAll('.mrow').forEach(function (b) { b.addEventListener('click', function () { modSel = modSel === +b.dataset.k ? -1 : +b.dataset.k; renderModos(modosRows); }); });
   }
   function pct1(x) { return Math.round(x * 100) + '%'; }

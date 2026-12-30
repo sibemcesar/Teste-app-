@@ -218,7 +218,7 @@ Nos jogos sem resultado final aparece, por cima do cartão, **A decorrer** (quan
 
 ### Resultado de cada modo por período
 
-No separador **Desempenho**, a caixa "Resultado de cada modo" mostra, para Hoje, 7 dias, 30 dias ou Tudo, quantos jogos cada modo (seguro, total, arriscado) teria acertado, a chance prevista e o saldo (1 em cada jogo, odd justa do modelo). Tocar num modo abre a lista dos jogos com ✔/✖ (os 80 mais recentes). Vem de `data/modos.json`, que o gerador refaz a cada execução com `lib/modes.js`, o mesmo código que o site usa para escolher a dica de cada modo. Só entram jogos com previsão registada antes do início. Nota: a chance de cada escolha é corrigida com o histórico (o mesmo que contém esses jogos), por isso os números do passado são um pouco otimistas, sobretudo no modo arriscado.
+No separador **Desempenho**, a caixa "Resultado de cada modo" mostra, para Hoje, 7 dias, 30 dias ou Tudo, quantos jogos cada modo (seguro, total, arriscado) teria acertado, a chance prevista e o saldo (1 em cada jogo, odd justa do modelo). Há também um seletor de **dia** (só dias com jogos terminados). Tocar num modo abre a lista dos jogos com ✔/✖ (os 80 mais recentes). Vem de `data/modos.json`, que o gerador refaz a cada execução com `lib/modes.js`, o mesmo código que o site usa para escolher a dica de cada modo. Só entram jogos com previsão registada antes do início. Nota: a chance de cada escolha é corrigida com o histórico (o mesmo que contém esses jogos), por isso os números do passado são um pouco otimistas, sobretudo no modo arriscado.
 
 ### Os modos nos jogos terminados
 
