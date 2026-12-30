@@ -69,7 +69,7 @@ function biv(lh, la, c) {
   const ll = (p, y) => Math.log(Math.max(p[y], 1e-9));
   const ll2 = (p, y) => Math.log(Math.max(y ? p : 1 - p, 1e-9));
   const norm = (q) => { const s = q[0] + q[1] + q[2]; return q.map((x) => x / s); };
-  const CS = [0, 0.03, 0.06, 0.1, 0.15, 0.2];
+  const CS = [0, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5];
   // pré-calcula o bivariado para cada c
   rows.forEach((r) => { r.bv = CS.map((c) => biv(r.xg[0], r.xg[1], c)); });
   function fitBiv(tr) { let best = null; CS.forEach((c, ci) => { const v = tr.reduce((s, r) => s + ll(r.bv[ci].r, r.y), 0) / tr.length; if (!best || v > best.v) best = { v, ci, c }; }); return best; }
@@ -85,7 +85,7 @@ function biv(lh, la, c) {
     return best;
   }
   const NB = 5, sz = Math.floor(rows.length / NB);
-  const out = { biv: [], bivMix: [], ensBE: [], ensAll: [], o25b: [], o25v: [], btb: [], btv: [] };
+  const out = { biv: [], bivMix: [], ensBE: [], ensAll: [], f73: [], f55: [], f3: [], o25b: [], o25v: [], btb: [], btv: [] };
   console.log('jogos de liga avaliados:', rows.length, '| ll média do modelo atual (1X2):', (rows.reduce((s, r) => s + ll(r.base, r.y), 0) / rows.length).toFixed(4));
   for (let k = 1; k < NB; k++) {
     const tr = rows.slice(0, k * sz), te = rows.slice(k * sz, k === NB - 1 ? rows.length : (k + 1) * sz);
@@ -97,6 +97,9 @@ function biv(lh, la, c) {
       const b = ll(r.base, r.y), e = elo1x2(r.d, fe.H, fe.s, fe.c), v = r.bv[fb.ci];
       out.biv.push(ll(v.r, r.y) - b);
       out.bivMix.push(ll(norm(r.base.map((x, i) => 0.5 * x + 0.5 * v.r[i])), r.y) - b);
+      out.f73.push(ll(norm(r.base.map((x, i) => 0.7 * x + 0.3 * e[i])), r.y) - b);
+      out.f55.push(ll(norm(r.base.map((x, i) => 0.5 * x + 0.5 * e[i])), r.y) - b);
+      out.f3.push(ll(norm(r.base.map((x, i) => 0.5 * x + 0.25 * e[i] + 0.25 * v.r[i])), r.y) - b);
       out.ensBE.push(ll(norm(r.base.map((x, i) => fw2.w[0] * x + fw2.w[1] * e[i] + fw2.w[2] * r.base[i])), r.y) - b);
       out.ensAll.push(ll(norm(r.base.map((x, i) => fw.w[0] * x + fw.w[1] * e[i] + fw.w[2] * v.r[i])), r.y) - b);
       if (r.bo25 != null) { out.o25b.push(ll2(r.bo25, r.o25)); out.o25v.push(ll2(v.o25, r.o25)); }
@@ -108,8 +111,11 @@ function biv(lh, la, c) {
   console.log('\nganho por jogo no 1X2 contra o modelo atual (± erro-padrão), em', out.biv.length, 'jogos de teste');
   console.log('A) Bivariado sozinho                ', st(out.biv));
   console.log('A) 50% atual + 50% bivariado        ', st(out.bivMix));
-  console.log('B) Ensemble atual + Elo             ', st(out.ensBE));
-  console.log('B) Ensemble atual + Elo + bivariado ', st(out.ensAll));
+  console.log('B) pesos ajustados atual + Elo      ', st(out.ensBE));
+  console.log('B) fixo 70% atual + 30% Elo         ', st(out.f73));
+  console.log('B) fixo 50% atual + 50% Elo         ', st(out.f55));
+  console.log('B) fixo 50% atual+25% Elo+25% biv   ', st(out.f3));
+  console.log('B) pesos ajustados + bivariado      ', st(out.ensAll));
   console.log('\nmercados de golos (bivariado menos modelo atual, log-verosimilhança por jogo)');
   console.log('Mais de 2,5 golos                   ', dif(out.o25b, out.o25v), '(n', out.o25b.length + ')');
   console.log('Ambas marcam                        ', dif(out.btb, out.btv), '(n', out.btb.length + ')');
