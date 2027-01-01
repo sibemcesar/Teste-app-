@@ -452,6 +452,23 @@
   html[data-theme="a16"] #ovp .bbx{border:0;background:var(--card2);color:var(--tx);padding:7px 14px}
   html[data-theme="a16"] #ovp .addslip{border:0;background:var(--acc);color:var(--onacc);height:48px;font-weight:700;width:100%;margin-top:12px}
   html[data-theme="a16"] #ovp .addslip.on{background:var(--card2);color:var(--tx)}
+
+  .trow .tcr{display:none}
+  /* "Grandes" no estilo Android 16 */
+  html[data-theme="a16"] .trow{flex-wrap:wrap;border:0;border-radius:28px;padding:14px 14px 14px 12px;gap:10px 10px;align-items:center;margin-bottom:12px;cursor:pointer;transition:transform .4s var(--spring),background-color .25s var(--emph)}
+  html[data-theme="a16"] .trow:active{transform:scale(.985)}
+  html[data-theme="a16"] .trow.in{background:var(--sel2)}
+  html[data-theme="a16"] .trow .rk{width:28px;height:28px;border-radius:50%;background:var(--card2);color:var(--tx);display:grid;place-items:center;font-size:13px;flex:0 0 auto}
+  html[data-theme="a16"] .trow .tcr{display:flex;flex:0 0 auto;padding-left:6px}
+  html[data-theme="a16"] .trow .tcr .crest{width:40px;height:40px;border:2px solid var(--card);margin-left:-8px;font-size:13px;font-weight:700;background:var(--card2)}
+  html[data-theme="a16"] .trow.in .tcr .crest{border-color:var(--sel2)}
+  html[data-theme="a16"] .trow .t b{font-size:14px;font-weight:600}
+  html[data-theme="a16"] .trow .t small:nth-of-type(1){color:var(--tx);font-size:13px}
+  html[data-theme="a16"] .trow .pct{background:var(--card2);border-radius:999px;padding:6px 12px;font-size:16px;margin-left:0}
+  html[data-theme="a16"] .trow .sh{flex:1 1 100%;border:0;background:var(--sel2);color:var(--acc);border-radius:999px;min-height:40px;font-size:13px;font-weight:700}
+  html[data-theme="a16"] .trow .sh.on{background:var(--acc);color:var(--onacc)}
+  html[data-theme="a16"] .trow.in .sh{background:var(--sel)}
+  html[data-theme="a16"] .trow.in .sh.on{background:var(--acc)}
 </style>
 </head>
 <body>
@@ -1066,7 +1083,7 @@
     if (!L.length) h += '<div class="empty" style="padding:20px 10px">Nenhum jogo cumpre estas regras nos próximos 3 dias (ou ainda não há valores de plantel para estes jogos). Experimenta “Médias e grandes”.</div>';
     h += L.map(function (c, i) {
       var inn = slipHas(c.m.id), d = new Date(c.m.startingAt), dia = d.toLocaleDateString('pt-PT', { weekday: 'short', day: 'numeric', month: 'short' });
-      return '<div class="trow' + (i < n ? ' in' : '') + '"><span class="rk">' + (i + 1) + '</span><div class="t"><b>' + esc(c.label) + '</b><small>' + esc(c.m.home.name) + ' vs ' + esc(c.m.away.name) + '</small><small>' + esc(dia) + ' · ' + esc(hhmm(c.m.startingAt)) + ' · ' + esc(c.m.league) + ' · ' + (c.approx ? 'equipa grande' : 'plantel ~' + c.value + ' M€') + ' · ' + c.wins + '/5 vitórias</small></div><span class="pct">' + pct(c.prob) + '</span><button type="button" class="sh' + (inn ? ' on' : '') + '" data-tslip="' + esc(c.m.id) + '">' + (inn ? 'No boletim ✓' : '+ Boletim') + '</button></div>';
+      return '<div class="trow' + (i < n ? ' in' : '') + '" data-topen="' + esc(c.m.id) + '"><span class="rk">' + (i + 1) + '</span><span class="tcr">' + crest(c.m.home) + crest(c.m.away) + '</span><div class="t"><b>' + esc(c.label) + '</b><small>' + esc(c.m.home.name) + ' vs ' + esc(c.m.away.name) + '</small><small>' + esc(dia) + ' · ' + esc(hhmm(c.m.startingAt)) + ' · ' + esc(c.m.league) + ' · ' + (c.approx ? 'equipa grande' : 'plantel ~' + c.value + ' M€') + ' · ' + c.wins + '/5 vitórias</small></div><span class="pct">' + pct(c.prob) + '</span><button type="button" class="sh' + (inn ? ' on' : '') + '" data-tslip="' + esc(c.m.id) + '">' + (inn ? 'No boletim ✓' : '+ Boletim') + '</button></div>';
     }).join('');
     $('#view').innerHTML = h;
   }
@@ -1466,6 +1483,11 @@
       if (st[lk] && !st['c-alta'] + !st['c-media'] + !st['c-baixa'] >= 2) { toast('Deixa pelo menos uma cor ligada'); return; }
       st[lk] = !st[lk]; render(); return;
     }
+    var tro = ev.target.closest && ev.target.closest('.trow[data-topen]');
+    if (tro && !ev.target.closest('button,a') && document.documentElement.dataset.theme === 'a16' && window.A16Detail) {
+      var tm0 = topPicks().filter(function (c) { return String(c.m.id) === tro.getAttribute('data-topen'); })[0];
+      if (tm0) { var tmp = document.createElement('div'); tmp.innerHTML = card(tm0.m); var dd = tmp.querySelector('details.dt'); if (dd) { window.A16Detail(dd); return; } }
+    }
     var t0 = ev.target.closest && ev.target.closest('[data-favl],[data-favt],[data-share],[data-slip],[data-tslip],[data-tn],[data-tlvl],[data-tadd]');
     if (t0) {
       ev.preventDefault();
@@ -1573,6 +1595,7 @@
       oc.scrollTop = 0; ov.classList.add('on'); document.body.style.overflow = 'hidden';
       if (!open) { open = true; try { history.pushState({ ovp: 1 }, ''); } catch (e) {} }
     }
+    window.A16Detail = show;
     function hide(fromPop) {
       if (!open) return; open = false; ov.classList.remove('on');
       if (moved) { moved.open = false; if (ph && ph.parentNode) ph.parentNode.replaceChild(moved, ph); moved = null; ph = null; } document.body.style.overflow = '';
