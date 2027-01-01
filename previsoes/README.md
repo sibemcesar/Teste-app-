@@ -260,3 +260,5 @@ Em "Grandes" (Android 16), o escudo é só o da equipa da dica (em "Barça ou em
 O aviso legal e a explicação do modelo saíram do fundo da página e passaram para o "?" (secção "Aviso importante", no fim da lista).
 
 O aviso também aparece na caixa de boas-vindas, e o nome do desenvolvedor (Sibem César) aparece nela e no "?".
+
+Os jogos terminados têm agora o botão "Detalhes" (ecrã inteiro no tema Android 16, dentro do cartão no original): mostra o resultado e todos os mercados, com a verde cada opção que aconteceu no jogo (✔) e ✖ nas que falharam.
