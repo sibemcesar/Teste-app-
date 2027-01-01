@@ -1209,14 +1209,14 @@
 
   // jogo a decorrer: pelo estado da API quando ela já o diz; senão estimado pelo relógio (início até ~2 h 15 depois, ainda sem resultado final)
   function liveInfo(m) {
-    if (!m || m.finished) return null;
+    if (!m || m.finished || DEMO) return null;
     var st = String(m.state || '').toUpperCase();
     if (/POSTPON|CANCEL|SUSPEND|AWARD|ABANDON/.test(st)) return null;
     if (/IN_PLAY|PAUSED|LIVE/.test(st)) return { est: false, label: st === 'PAUSED' ? 'Intervalo' : 'A decorrer' };
     var t = Date.parse(m.startingAt), now = Date.now();
-    if (!isFinite(t) || now < t) return null;
-    if (now < t + 135 * 60000) return { est: true, label: 'A decorrer (estimado)' };
-    if (now < t + 8 * 3600000) return { est: true, wait: true, label: 'A aguardar resultado' };
+    if (!isFinite(t) || now < t + 60000) return null; // só depois da hora marcada; antes disso nunca
+    if (now < t + 135 * 60000) return { est: true, label: 'Deve estar a decorrer' };
+    if (now < t + 8 * 3600000) return { est: true, wait: true, label: 'Resultado por confirmar' };
     return null;
   }
   function liveHtml(m) {

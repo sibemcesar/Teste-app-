@@ -234,3 +234,6 @@ Terceiro botão em Filtros, ao lado de Modo seguro e Modo arriscado (só um de c
 
 ### Modo arriscado
 Em Filtros, ao lado do "Modo seguro": cada jogo mostra a opção de qualquer mercado (golos, resultado, 1.ª/2.ª parte, margem, intervalo/final, escanteios, cartões; sem resultado exato nem "empate anula") com chance entre 30% e 45% (a maior dentro dessa faixa), odd justa de cerca de 2,2 a 3,3. Teste com 619 jogos: previsto 42%, real 40%, odd média 2,4. Liga um e desliga o outro. É uma odd alta por falhar mais: não é "valor" garantido, porque a app não tem as odds das casas.
+
+### Aviso de jogo a decorrer (ajuste)
+O aviso só aparece depois da hora marcada do jogo (nunca antes) e nunca no modo demonstração. Como a API gratuita atrasa os estados, passou a dizer "Deve estar a decorrer" e, passadas ~2 h 15, "Resultado por confirmar" (um jogo adiado ou atrasado pode ficar assim até a API o atualizar).
