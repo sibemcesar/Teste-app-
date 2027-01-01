@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Casas de Apostas</title>
-<meta name="claude:search" content="Galeria de cartões com casas de apostas online e uma secção de fichas rápidas (acesso direto a plataformas móveis), dois cartões por fila, fundo azul-escuro, cores extraídas da logo de cada casa, pesquisa, animação de entrada e aviso de confirmação antes de abrir o site oficial em nova aba.">
+<meta name="claude:search" content="Galeria de cartões com casas de apostas online e uma secção de fichas rápidas (acesso direto a plataformas móveis), dois cartões por fila, fundo azul-escuro, cores extraídas da logo de cada casa, pesquisa, animação de entrada e aviso de confirmação antes de abrir o site oficial na mesma aba.">
 <style>
   html, body {
     margin: 0;
@@ -279,17 +279,17 @@
   }
   .carregador.saindo { opacity: 0; pointer-events: none; }
   .giro {
-    width: 56px;
-    height: 56px;
+    width: 36px;
+    height: 36px;
     border-radius: 50%;
-    border: 5px solid #2A3A5C;
-    border-top-color: #F2C230;
+    border: 3px solid #2A3A5C;
+    border-top-color: #4E7CF2;
     -webkit-animation: girar 0.8s linear infinite;
     animation: girar 0.8s linear infinite;
   }
   @-webkit-keyframes girar { to { -webkit-transform: rotate(360deg); } }
   @keyframes girar { to { transform: rotate(360deg); } }
-  .carregadorTexto { color: #ffffff; font-size: 18px; font-weight: bold; margin: 18px 0 0 0; }
+  .carregadorTexto { color: #ffffff; font-size: 15px; font-weight: bold; margin: 14px 0 0 0; }
 
   .card {
     height: 148px;
@@ -394,9 +394,9 @@
   <div class="punho"></div>
   <div class="conteudoFolha">
     <p class="folhaNome" id="folhaNome"></p>
-    <p class="folhaAviso">Vais abrir o site oficial numa nova aba.</p>
-    <button class="botaoGrande" id="btnAbrir">Abrir site</button>
-    <button class="botaoTexto" id="btnCancelar">Cancelar</button>
+    <p class="folhaAviso">Vais sair desta página e entrar no site oficial.</p>
+    <button class="botaoGrande" id="btnAbrir">Continuar para o site</button>
+    <button class="botaoTexto" id="btnCancelar">Voltar</button>
   </div>
 </div>
 <div class="emblemaFolha escondido" id="emblemaFolha"></div>
@@ -737,8 +737,15 @@ btnCancelar.addEventListener("click", function () {
 });
 btnAbrir.addEventListener("click", function () {
   var urlAbrir = urlPendente;
-  fecharFolha();
-  window.open(urlAbrir, "_blank", "noopener,noreferrer");
+  window.location.href = urlAbrir;
+});
+window.addEventListener("pageshow", function (ev) {
+  if (!ev.persisted) return;
+  folha.className = "folha escondido";
+  emblemaFolha.className = "emblemaFolha escondido";
+  overlay.className = "overlay escondido";
+  emblemaFolha.innerHTML = "";
+  reordenarSecao();
 });
 overlay.addEventListener("click", function () {
   fecharFolha();
