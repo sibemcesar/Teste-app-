@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151c">
-<script>try{if(localStorage.getItem("tema")==="a16"){document.documentElement.dataset.theme="a16";document.querySelector('meta[name="theme-color"]').setAttribute("content","#fef7ff")}}catch(e){}</script>
+<script>try{if(localStorage.getItem("tema")==="a16"){document.documentElement.dataset.theme="a16"}}catch(e){}</script>
 <title>Previsões</title>
 <style>
   :root{
@@ -13,11 +13,6 @@
     --sel:#26344d; --sel2:#1d2a41; --pbar:#0f1522; --pfill:#3b5b8f; --slip:#141b2a; --tipbg:#161a22; --warnbg:#3a2f12; --badbg:#3a1a1a; --okfg:#5ee08a; --badfg:#ff7b7b; --draw:#5c6477; --hov:#34405a; --onacc:#0b0d12;
   }
   /* Tema "Android 16" (Material 3 Expressive, claro): tons suaves em camadas, cantos muito redondos, botões em pílula, texto maior */
-  html[data-theme="a16"]{
-    --bg:#fef7ff; --card:#f3edf7; --card2:#e9e1f0; --line:#d5cde0; --tx:#1d1b20; --mut:#635c70; --acc:#6750a4; --ok:#1b7a4b; --okbg:#d5f1e1; --bad:#b3261e; --warn:#7a4f00;
-    --sel:#e6dcfa; --sel2:#eadff9; --pbar:#e6e0e9; --pfill:#9a82db; --slip:#f3edf7; --tipbg:#ebe4f2; --warnbg:#ffe8b5; --badbg:#ffdad6; --okfg:#1b7a4b; --badfg:#b3261e; --draw:#a39bb3; --hov:#cfc3e4; --onacc:#ffffff;
-    color-scheme:light;
-  }
   html[data-theme="a16"] body{font-size:16px;letter-spacing:.005em}
   html[data-theme="a16"] h1{font-weight:800}
   html[data-theme="a16"] .card,html[data-theme="a16"] .pbox,html[data-theme="a16"] .bbr,html[data-theme="a16"] .banner,html[data-theme="a16"] .welcome{border-radius:28px;border-color:transparent}
@@ -28,8 +23,7 @@
   html[data-theme="a16"] .dchip{border-radius:22px}
   html[data-theme="a16"] .days,html[data-theme="a16"] header{background:var(--bg)}
   html[data-theme="a16"] .card:hover{border-color:transparent}
-  html[data-theme="a16"] .slip{box-shadow:0 -6px 20px rgba(60,40,100,.18)}
-  html[data-theme="a16"] .toast{box-shadow:0 6px 20px rgba(60,40,100,.3)}
+    html[data-theme="a16"] .toast{box-shadow:0 6px 20px rgba(60,40,100,.3)}
   html[data-theme="a16"] header .perf.on,html[data-theme="a16"] .seg button.on{color:#21005d}
   #themeBtn{background:transparent;border:0;color:var(--acc);border-radius:50%;width:34px;height:34px;font-size:18px;line-height:1;cursor:pointer;flex:0 0 auto;padding:0}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -1366,7 +1360,7 @@
   // tema: atual (escuro) ou Android 16 (claro); a escolha fica guardada neste telemóvel
   (function () {
     var root = document.documentElement, meta = document.querySelector('meta[name="theme-color"]');
-    function apply(on) { if (on) root.dataset.theme = 'a16'; else delete root.dataset.theme; if (meta) meta.setAttribute('content', on ? '#fef7ff' : '#12151c'); }
+    function apply(on) { if (on) root.dataset.theme = 'a16'; else delete root.dataset.theme; }
     $('#themeBtn').addEventListener('click', function () {
       var on = root.dataset.theme !== 'a16'; apply(on);
       try { localStorage.setItem('tema', on ? 'a16' : ''); } catch (e) { /* sem armazenamento: só nesta visita */ }

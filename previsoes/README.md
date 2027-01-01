@@ -237,3 +237,5 @@ Em Filtros, ao lado do "Modo seguro": cada jogo mostra a opção de qualquer mer
 
 ### Aviso de jogo a decorrer (ajuste)
 O aviso só aparece depois da hora marcada do jogo (nunca antes) e nunca no modo demonstração. Como a API gratuita atrasa os estados, passou a dizer "Deve estar a decorrer" e, passadas ~2 h 15, "Resultado por confirmar" (um jogo adiado ou atrasado pode ficar assim até a API o atualizar).
+
+O tema "Android 16" mantém agora as cores do tema original (escuro); só muda a forma: cantos mais redondos, botões em pílula e letra maior.
