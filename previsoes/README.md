@@ -246,3 +246,5 @@ O tema agora muda o layout todo: barra de topo grande (título, data, ajuda e te
 Os cartões dos jogos também seguem o Android 16: hora numa pílula, escudos maiores, resultado em destaque numa pílula, a dica num contentor arredondado com um ponto de cor da confiança (verde, amarelo, vermelho), chance e odd em pílulas, barra 1X2 arredondada e as notas do jogo em pílulas.
 
 No tema Android 16, o botão "Detalhes e todas as probabilidades" abre um ecrã inteiro: em cima o botão de voltar e "Casa vs Fora" com a hora, depois a barra 1X2 e todas as probabilidades. Fecha com a seta, com o botão voltar do telemóvel ou com Esc. No tema original continua a abrir no próprio cartão.
+
+O "Construtor de aposta" também abre em ecrã inteiro no tema Android 16, com o mesmo cabeçalho (título, dia e hora, e as equipas). O construtor continua a ser o mesmo: ao fechar volta ao cartão com as seleções guardadas.

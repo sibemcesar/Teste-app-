@@ -410,6 +410,8 @@
   html[data-theme="a16"] #ovp .oc>*:nth-child(2){animation-delay:.04s}
   html[data-theme="a16"] #ovp .oc>*:nth-child(3){animation-delay:.08s}
   html[data-theme="a16"] #ovp .oc>*:nth-child(n+4){animation-delay:.12s}
+  #ovp details.bb>summary{display:none}
+  html[data-theme="a16"] details.bb>summary.btn{border:0;background:var(--sel2);color:var(--acc);border-radius:999px;padding:12px}
   html[data-theme="a16"] details.dt>summary.btn{border:0;background:var(--sel2);color:var(--acc);border-radius:999px;padding:12px}
 </style>
 </head>
@@ -1505,7 +1507,7 @@
 
   // tema Android 16: "todas as probabilidades" abre num ecrã inteiro com o jogo no topo
   (function () {
-    var ov = document.getElementById('ovp'), oc = ov.querySelector('.oc'), ot = ov.querySelector('.ot'), open = false;
+    var ph = null, moved = null, ov = document.getElementById('ovp'), oc = ov.querySelector('.oc'), ot = ov.querySelector('.ot'), open = false;
     function isA16() { return document.documentElement.dataset.theme === 'a16'; }
     function dayWhen(tm) {
       if (!tm) return '';
@@ -1519,21 +1521,26 @@
       var card = d.closest('.card'); if (!card) return;
       var nm = card.querySelectorAll('.team .cp'), h = nm[0] ? nm[0].textContent : '', a = nm[1] ? nm[1].textContent : '';
       var tm = card.querySelector('.top span'), mid = card.querySelector('.mid');
-      ot.querySelector('b').textContent = 'Detalhes';
+      var isBB = d.classList.contains('bb');
+      ot.querySelector('b').textContent = isBB ? 'Construtor de aposta' : 'Detalhes';
       ot.querySelector('small').textContent = dayWhen(tm) + (mid && /\d/.test(mid.textContent) ? ' · ' + mid.textContent : '');
       var bar = card.querySelector('.x12'), bl = card.querySelector('.x12l');
       var tms = card.querySelector('.teams'), hd = '';
       if (tms) { var cl = tms.cloneNode(true); cl.querySelectorAll('[data-favt]').forEach(function (x) { x.remove(); }); hd = cl.outerHTML; }
-      oc.innerHTML = (hd || bar ? '<div class="pbox otm">' + hd + (bar ? bar.outerHTML + (bl ? bl.outerHTML : '') : '') + '</div>' : '') + Array.prototype.filter.call(d.children, function (c) { return c.tagName !== 'SUMMARY'; }).map(function (c) { return c.outerHTML; }).join('');
+      if (isBB) {
+        ph = document.createComment('bb'); d.parentNode.insertBefore(ph, d); moved = d;
+        oc.innerHTML = hd ? '<div class="pbox otm">' + hd + '</div>' : ''; oc.appendChild(d); d.open = true;
+      } else oc.innerHTML = (hd || bar ? '<div class="pbox otm">' + hd + (bar ? bar.outerHTML + (bl ? bl.outerHTML : '') : '') + '</div>' : '') + Array.prototype.filter.call(d.children, function (c) { return c.tagName !== 'SUMMARY'; }).map(function (c) { return c.outerHTML; }).join('');
       oc.scrollTop = 0; ov.classList.add('on'); document.body.style.overflow = 'hidden';
       if (!open) { open = true; try { history.pushState({ ovp: 1 }, ''); } catch (e) {} }
     }
     function hide(fromPop) {
-      if (!open) return; open = false; ov.classList.remove('on'); document.body.style.overflow = '';
+      if (!open) return; open = false; ov.classList.remove('on');
+      if (moved) { moved.open = false; if (ph && ph.parentNode) ph.parentNode.replaceChild(moved, ph); moved = null; ph = null; } document.body.style.overflow = '';
       if (!fromPop) { try { if (history.state && history.state.ovp) history.back(); } catch (e) {} }
     }
     document.addEventListener('click', function (e) {
-      var sm = e.target.closest && e.target.closest('details.dt > summary');
+      var sm = e.target.closest && e.target.closest('details.dt > summary, details.bb > summary');
       if (!sm || !isA16()) return;
       e.preventDefault(); show(sm.parentNode);
     }, true);
