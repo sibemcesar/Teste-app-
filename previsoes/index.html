@@ -395,6 +395,22 @@
   html[data-theme="a16"] .card details>summary{border-radius:18px;padding:10px 12px;background:var(--card2)}
   html[data-theme="a16"] .mrow,html[data-theme="a16"] .mlist{border-color:transparent;background:var(--card2)}
   html[data-theme="a16"] .mrow.on{background:var(--sel)}
+
+  /* todas as probabilidades em ecrã inteiro (tema Android 16) */
+  #ovp{display:none}
+  html[data-theme="a16"] #ovp{display:flex;flex-direction:column;position:fixed;inset:0;z-index:70;background:var(--bg);visibility:hidden;transform:translateX(100%);transition:transform .45s var(--emph),visibility 0s .45s}
+  html[data-theme="a16"] #ovp.on{visibility:visible;transform:none;transition:transform .5s var(--spring),visibility 0s}
+  html[data-theme="a16"] #ovp .oh{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;background:var(--bg)}
+  html[data-theme="a16"] #ovp .ob{width:40px;height:40px;border-radius:50%;border:0;background:var(--card);color:var(--tx);font-size:20px;display:grid;place-items:center;flex:0 0 auto;cursor:pointer;padding:0}
+  html[data-theme="a16"] #ovp .ot{min-width:0;flex:1}
+  html[data-theme="a16"] #ovp .ot b{display:block;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  html[data-theme="a16"] #ovp .ot small{color:var(--mut);font-size:12px}
+  html[data-theme="a16"] #ovp .oc{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:4px 14px calc(28px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+  html[data-theme="a16"] #ovp .oc>*{animation:a16in .5s var(--spring) both}
+  html[data-theme="a16"] #ovp .oc>*:nth-child(2){animation-delay:.04s}
+  html[data-theme="a16"] #ovp .oc>*:nth-child(3){animation-delay:.08s}
+  html[data-theme="a16"] #ovp .oc>*:nth-child(n+4){animation-delay:.12s}
+  html[data-theme="a16"] details.dt>summary.btn{border:0;background:var(--sel2);color:var(--acc);border-radius:999px;padding:12px}
 </style>
 </head>
 <body>
@@ -430,6 +446,7 @@
   </footer>
 </div>
 
+<div id="ovp" role="dialog" aria-modal="true" aria-label="Todas as probabilidades"><div class="oh"><button class="ob" type="button" aria-label="Voltar">←</button><div class="ot"><b></b><small></small></div></div><div class="oc"></div></div>
 <nav id="bnav" aria-label="Secções"><button type="button" data-t="home" class="on"><span class="npill"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 5h-5L8 10z"/></svg></span>Jogos</button><button type="button" data-t="top"><span class="npill"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></span>Grandes</button><button type="button" data-t="perf"><span class="npill"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>Desempenho</button></nav>
 <script src="lib/engine.js"></script>
 <script src="lib/modes.js"></script>
@@ -1484,6 +1501,35 @@
       if (t === 'top' && !topO) bt.click(); else if (t === 'perf' && !perfO) bp.click(); else if (t === 'home') { if (topO) bt.click(); else if (perfO) bp.click(); else window.scrollTo({ top: 0, behavior: 'smooth' }); }
     });
     sync();
+  })();
+
+  // tema Android 16: "todas as probabilidades" abre num ecrã inteiro com o jogo no topo
+  (function () {
+    var ov = document.getElementById('ovp'), oc = ov.querySelector('.oc'), ot = ov.querySelector('.ot'), open = false;
+    function isA16() { return document.documentElement.dataset.theme === 'a16'; }
+    function show(d) {
+      var card = d.closest('.card'); if (!card) return;
+      var nm = card.querySelectorAll('.team .cp'), h = nm[0] ? nm[0].textContent : '', a = nm[1] ? nm[1].textContent : '';
+      var tm = card.querySelector('.top span'), mid = card.querySelector('.mid');
+      ot.querySelector('b').textContent = h + ' vs ' + a;
+      ot.querySelector('small').textContent = (tm ? tm.textContent : '') + (mid && /\d/.test(mid.textContent) ? ' · ' + mid.textContent : '');
+      var bar = card.querySelector('.x12'), bl = card.querySelector('.x12l');
+      oc.innerHTML = (bar ? '<div class="pbox">' + bar.outerHTML + (bl ? bl.outerHTML : '') + '</div>' : '') + Array.prototype.filter.call(d.children, function (c) { return c.tagName !== 'SUMMARY'; }).map(function (c) { return c.outerHTML; }).join('');
+      oc.scrollTop = 0; ov.classList.add('on'); document.body.style.overflow = 'hidden';
+      if (!open) { open = true; try { history.pushState({ ovp: 1 }, ''); } catch (e) {} }
+    }
+    function hide(fromPop) {
+      if (!open) return; open = false; ov.classList.remove('on'); document.body.style.overflow = '';
+      if (!fromPop) { try { if (history.state && history.state.ovp) history.back(); } catch (e) {} }
+    }
+    document.addEventListener('click', function (e) {
+      var sm = e.target.closest && e.target.closest('details.dt > summary');
+      if (!sm || !isA16()) return;
+      e.preventDefault(); show(sm.parentNode);
+    }, true);
+    ov.querySelector('.ob').addEventListener('click', function () { hide(false); });
+    window.addEventListener('popstate', function () { hide(true); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hide(false); });
   })();
 </script>
 </body>
