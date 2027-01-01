@@ -1511,10 +1511,12 @@
       var card = d.closest('.card'); if (!card) return;
       var nm = card.querySelectorAll('.team .cp'), h = nm[0] ? nm[0].textContent : '', a = nm[1] ? nm[1].textContent : '';
       var tm = card.querySelector('.top span'), mid = card.querySelector('.mid');
-      ot.querySelector('b').textContent = h + ' vs ' + a;
+      ot.querySelector('b').textContent = 'Detalhes';
       ot.querySelector('small').textContent = (tm ? tm.textContent : '') + (mid && /\d/.test(mid.textContent) ? ' · ' + mid.textContent : '');
       var bar = card.querySelector('.x12'), bl = card.querySelector('.x12l');
-      oc.innerHTML = (bar ? '<div class="pbox">' + bar.outerHTML + (bl ? bl.outerHTML : '') + '</div>' : '') + Array.prototype.filter.call(d.children, function (c) { return c.tagName !== 'SUMMARY'; }).map(function (c) { return c.outerHTML; }).join('');
+      var tms = card.querySelector('.teams'), hd = '';
+      if (tms) { var cl = tms.cloneNode(true); cl.querySelectorAll('[data-favt]').forEach(function (x) { x.remove(); }); hd = cl.outerHTML; }
+      oc.innerHTML = (hd || bar ? '<div class="pbox otm">' + hd + (bar ? bar.outerHTML + (bl ? bl.outerHTML : '') : '') + '</div>' : '') + Array.prototype.filter.call(d.children, function (c) { return c.tagName !== 'SUMMARY'; }).map(function (c) { return c.outerHTML; }).join('');
       oc.scrollTop = 0; ov.classList.add('on'); document.body.style.overflow = 'hidden';
       if (!open) { open = true; try { history.pushState({ ovp: 1 }, ''); } catch (e) {} }
     }
