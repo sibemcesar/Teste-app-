@@ -488,6 +488,8 @@
   html[data-theme="a16"] .prow .r{font-size:12px}
   html[data-theme="a16"] .prow:not(.w)>.r:last-child{background:var(--card2);border-radius:999px;padding:3px 10px;text-align:center;color:var(--tx)}
   html[data-theme="a16"] .sum{background:var(--card);border-radius:24px;padding:12px 16px}
+  .wn{font-size:12px;color:var(--mut);margin:10px 0 0;line-height:1.45}
+  .hsheet .dev{text-align:center;color:var(--mut);font-size:12px;margin-top:14px}
 </style>
 </head>
 <body>
@@ -811,7 +813,7 @@
     o.innerHTML = '<div class="hsheet" role="dialog" aria-label="Ajuda"><h2>O que significa cada coisa<button type="button" data-hclose aria-label="Fechar">×</button></h2>' +
       GL.map(function (g) { return '<details id="h-' + g[0] + '"' + (g[0] === key ? ' open' : '') + '><summary>' + esc(g[1]) + '</summary><p>' + esc(g[2]) + '</p></details>'; }).join('') +
       '<details id="h-aviso"' + (key === 'aviso' ? ' open' : '') + '><summary>Aviso importante</summary><p>Previsões estatísticas automáticas (modelo de Poisson sobre os golos recentes de cada equipa). Não são garantias nem aconselhamento financeiro. A "odd justa" é a odd que o modelo considera equilibrada: só tem valor se a casa de apostas pagar mais do que isso, e o modelo pode estar errado. Lesões, suspensões e onze inicial só entram quando a API os fornece, e a motivação nunca entra. Os mercados de intervalo e HT/FT usam uma divisão fixa de golos por parte, por isso são os menos fiáveis.</p></details>' +
-      '<p>Tudo isto é estatística, não promessa. Aposta só o que podes perder.</p></div>';
+      '<p>Tudo isto é estatística, não promessa. Aposta só o que podes perder.</p><p class="dev">Desenvolvido por <b>Sibem César</b></p></div>';
     o.hidden = false;
     var t = key && document.getElementById('h-' + key); if (t) t.scrollIntoView({ block: 'nearest' });
   }
@@ -821,7 +823,7 @@
     try { seen = localStorage.getItem('prev_wel') === '1'; } catch (e) {}
     if (seen) return;
     w.hidden = false;
-    w.innerHTML = '<b>Bem-vindo!</b> Cada jogo mostra a dica do modelo, a chance e a odd justa.<ul><li>O número grande é a <b>chance</b> de acontecer.</li><li><b>Modo seguro</b> (em Filtros) mostra as opções mais fáceis.</li><li>Toca em qualquer termo com <b>?</b> ou na odd para ver o que significa.</li></ul><div class="wa"><button type="button" class="pri" data-w="ok">Entendi</button><button type="button" data-w="help">Ver explicações</button></div>';
+    w.innerHTML = '<b>Bem-vindo!</b> Cada jogo mostra a dica do modelo, a chance e a odd justa.<ul><li>O número grande é a <b>chance</b> de acontecer.</li><li><b>Modo seguro</b> (em Filtros) mostra as opções mais fáceis.</li><li>Toca em qualquer termo com <b>?</b> ou na odd para ver o que significa.</li></ul><p class="wn"><b>Aviso:</b> Previsões estatísticas automáticas (modelo de Poisson sobre os golos recentes de cada equipa). Não são garantias nem aconselhamento financeiro. A "odd justa" é a odd que o modelo considera equilibrada: só tem valor se a casa de apostas pagar mais do que isso, e o modelo pode estar errado. Lesões, suspensões e onze inicial só entram quando a API os fornece, e a motivação nunca entra. Os mercados de intervalo e HT/FT usam uma divisão fixa de golos por parte, por isso são os menos fiáveis. Aposta apenas o que podes perder.</p><p class="wn">Desenvolvido por <b>Sibem César</b>.</p><div class="wa"><button type="button" class="pri" data-w="ok">Entendi</button><button type="button" data-w="help">Ver explicações</button></div>';
     w.addEventListener('click', function (e) {
       var b = e.target.closest('[data-w]'); if (!b) return;
       w.hidden = true; try { localStorage.setItem('prev_wel', '1'); } catch (x) {}

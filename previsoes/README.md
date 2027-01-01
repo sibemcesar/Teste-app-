@@ -258,3 +258,5 @@ Em "Grandes", no tema Android 16 cada jogo é um cartão com o número da posiç
 Em "Grandes" (Android 16), o escudo é só o da equipa da dica (em "Barça ou empate", o do Barça). O separador Desempenho também segue o Android 16: cartões arredondados, número grande em destaque, barras em pílula e percentagens em pílulas.
 
 O aviso legal e a explicação do modelo saíram do fundo da página e passaram para o "?" (secção "Aviso importante", no fim da lista).
+
+O aviso também aparece na caixa de boas-vindas, e o nome do desenvolvedor (Sibem César) aparece nela e no "?".
