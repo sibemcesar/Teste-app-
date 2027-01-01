@@ -254,3 +254,5 @@ O conteúdo do ecrã de detalhes também segue o Android 16: cada mercado é um 
 O construtor de aposta (no ecrã inteiro) também tem o estilo Android 16: sugestões em cartões com "Usar" preenchido, seleções em pílulas e o resultado da combinação num cartão grande.
 
 Em "Grandes", no tema Android 16 cada jogo é um cartão com o número da posição, os escudos das duas equipas, a dica, a chance numa pílula e o botão do boletim em baixo. Tocar no cartão (fora do botão) abre o ecrã de detalhes desse jogo.
+
+Em "Grandes" (Android 16), o escudo é só o da equipa da dica (em "Barça ou empate", o do Barça). O separador Desempenho também segue o Android 16: cartões arredondados, número grande em destaque, barras em pílula e percentagens em pílulas.
