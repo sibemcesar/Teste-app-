@@ -359,6 +359,40 @@
   @keyframes a16in{from{opacity:0;transform:translateY(22px) scale(.96)}to{opacity:1;transform:none}}
   @keyframes a16sheet{from{opacity:.4;transform:translateY(60px)}to{opacity:1;transform:none}}
   @keyframes a16drop{from{opacity:0;transform:translateY(-10px) scale(.98)}to{opacity:1;transform:none}}
+
+  /* cartões dos jogos no estilo Android 16 */
+  html[data-theme="a16"] .card{padding:18px 16px 16px;margin-bottom:14px;border-radius:32px}
+  html[data-theme="a16"] .card .top{align-items:center;font-size:13px;flex-wrap:wrap;row-gap:8px}
+  html[data-theme="a16"] .card .top>span:first-child{background:var(--card2);color:var(--tx);font-weight:700;padding:5px 12px;border-radius:999px}
+  html[data-theme="a16"] .card .top>span:last-child{margin-left:auto}
+  html[data-theme="a16"] .card .sh{background:var(--sel2);color:var(--acc);border:0;padding:6px 12px;min-height:32px}
+  html[data-theme="a16"] .card .sh.on{background:var(--acc);color:var(--onacc)}
+  html[data-theme="a16"] .teams{margin:18px 0 16px;gap:10px}
+  html[data-theme="a16"] .team{font-weight:600;gap:8px}
+  html[data-theme="a16"] .crest{width:52px;height:52px;border:0;font-size:15px;font-weight:700;background:var(--card2);transition:transform .45s var(--spring),border-radius .45s var(--spring)}
+  html[data-theme="a16"] .card:active .crest{transform:scale(1.08) rotate(-4deg);border-radius:18px}
+  html[data-theme="a16"] .mid{font-size:24px;font-weight:700;color:var(--tx);background:var(--card2);border-radius:20px;padding:6px 10px;min-width:58px}
+  html[data-theme="a16"] .tip{box-shadow:none!important;padding:10px 10px 10px 16px;gap:10px;position:relative;background:var(--tipbg);border-radius:26px}
+  html[data-theme="a16"] .tip::before{content:'';width:10px;height:10px;border-radius:50%;background:var(--line);flex:0 0 auto}
+  html[data-theme="a16"] .tip.c-alta::before{background:var(--ok)}
+  html[data-theme="a16"] .tip.c-media::before{background:var(--warn)}
+  html[data-theme="a16"] .tip.c-baixa::before{background:var(--bad)}
+  html[data-theme="a16"] .tip .pill{font-weight:600;background:none;padding:0;border-radius:0;font-size:15px}
+  html[data-theme="a16"] .team{font-size:14.5px;overflow-wrap:normal}
+  html[data-theme="a16"] .team span{overflow-wrap:break-word;hyphens:auto}
+  html[data-theme="a16"] .pct{background:var(--card2);border-radius:999px;padding:6px 12px;font-size:15px}
+  html[data-theme="a16"] .odd{border-radius:999px;padding:6px 12px}
+  html[data-theme="a16"] .x12{height:12px;border-radius:999px;gap:3px;background:transparent;overflow:visible;margin:16px 0 8px}
+  html[data-theme="a16"] .x12 i{border-radius:999px;transform-origin:left;transition:width .6s var(--spring)}
+  html[data-theme="a16"] .x12l{font-size:12px}
+  html[data-theme="a16"] .conf{margin-top:10px;font-size:12px}
+  html[data-theme="a16"] .conf>span{background:var(--card2);border-radius:999px;padding:4px 10px}
+  html[data-theme="a16"] .lvrow{margin-bottom:12px}
+  html[data-theme="a16"] .lvbtn{border:0;background:var(--sel2);padding:6px 14px}
+  html[data-theme="a16"] .card .note{border-radius:18px}
+  html[data-theme="a16"] .card details>summary{border-radius:18px;padding:10px 12px;background:var(--card2)}
+  html[data-theme="a16"] .mrow,html[data-theme="a16"] .mlist{border-color:transparent;background:var(--card2)}
+  html[data-theme="a16"] .mrow.on{background:var(--sel)}
 </style>
 </head>
 <body>
@@ -813,7 +847,7 @@
       if (safeOn) { var sp = safePick(p); if (sp) b = sp; }
       var cs = null;
       p.groups.forEach(function (g) { if (g.key === 'cs' && g.options[0]) cs = g.options[0]; });
-      tipHtml = '<div class="tip ' + cClass(b.confidence) + '"><span class="npill">' + esc(b.short || b.label) + ': ' + esc(b.pickLabel) +
+      tipHtml = '<div class="tip ' + cClass(b.confidence) + '"><span class="pill">' + esc(b.short || b.label) + ': ' + esc(b.pickLabel) +
         '</span><span class="pct" data-help="chance">' + pct(b.prob) + '</span><span class="odd" data-help="odd" title="Odd justa segundo o modelo (toca para saber mais)">' + oddOf(b.prob) + '</span>' +
         (function () { var k = bkOdd(m.odds, b.id, b.prob); return k ? '<span class="odd bk' + (k.val ? ' val' : '') + '" data-help="casa" title="Odd da casa de apostas' + (m.odds.bk ? ' (' + esc(m.odds.bk) + ')' : '') + '">casa ' + k.v.toFixed(2) + '</span>' : ''; })() + '</div>';
       if (m.finished) {

@@ -242,3 +242,5 @@ O tema "Android 16" mantém agora as cores do tema original (escuro); só muda a
 
 ### Layout Android 16 (botão ◐)
 O tema agora muda o layout todo: barra de topo grande (título, data, ajuda e tema), barra de navegação em baixo (Jogos, Grandes, Desempenho) com indicador em pílula, dias e botões em formato de pílula, cartões de 28 px e folhas de baixo arredondadas. O boletim e os avisos ficam acima da barra. Animações com efeito de mola: entrada dos cartões em cascata, indicador da barra, dia selecionado, painel de filtros e folhas. Quem tem "reduzir movimento" no telemóvel fica sem animações. As cores são as do tema original.
+
+Os cartões dos jogos também seguem o Android 16: hora numa pílula, escudos maiores, resultado em destaque numa pílula, a dica num contentor arredondado com um ponto de cor da confiança (verde, amarelo, vermelho), chance e odd em pílulas, barra 1X2 arredondada e as notas do jogo em pílulas.
