@@ -250,3 +250,5 @@ No tema Android 16, o botão "Detalhes e todas as probabilidades" abre um ecrã 
 O "Construtor de aposta" também abre em ecrã inteiro no tema Android 16, com o mesmo cabeçalho (título, dia e hora, e as equipas). O construtor continua a ser o mesmo: ao fechar volta ao cartão com as seleções guardadas.
 
 O conteúdo do ecrã de detalhes também segue o Android 16: cada mercado é um cartão arredondado com a chance numa pílula, a odd justa ao lado e a opção mais provável realçada; as notas e a forma das equipas vão em cartões próprios.
+
+O construtor de aposta (no ecrã inteiro) também tem o estilo Android 16: sugestões em cartões com "Usar" preenchido, seleções em pílulas e o resultado da combinação num cartão grande.
