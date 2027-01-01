@@ -514,13 +514,6 @@
   <div id="welcome" class="welcome" hidden></div>
   <div id="banner"></div>
   <div id="view"><div class="empty">A carregar…</div></div>
-  <footer>
-    Previsões estatísticas automáticas (modelo de Poisson sobre os golos recentes de cada equipa). Não são garantias nem
-    aconselhamento financeiro. A "odd justa" é a odd que o modelo considera equilibrada: só tem valor se a casa de apostas
-    pagar mais do que isso, e o modelo pode estar errado. Lesões, suspensões e onze inicial só entram quando a API os fornece, e
-    a motivação nunca entra. Os mercados de intervalo e HT/FT usam uma divisão fixa de golos por parte, por isso são os menos
-    fiáveis. Toca no <b>?</b> no topo para ver o que significa cada termo. Aposta apenas o que podes perder.
-  </footer>
 </div>
 
 <div id="ovp" role="dialog" aria-modal="true" aria-label="Todas as probabilidades"><div class="oh"><button class="ob" type="button" aria-label="Voltar">←</button><div class="ot"><b></b><small></small></div></div><div class="oc"></div></div>
@@ -817,6 +810,7 @@
     if (!o) { o = document.createElement('div'); o.id = 'hov'; o.className = 'hov'; o.addEventListener('click', function (e) { if (e.target === o || e.target.closest('[data-hclose]')) o.hidden = true; }); document.body.appendChild(o); }
     o.innerHTML = '<div class="hsheet" role="dialog" aria-label="Ajuda"><h2>O que significa cada coisa<button type="button" data-hclose aria-label="Fechar">×</button></h2>' +
       GL.map(function (g) { return '<details id="h-' + g[0] + '"' + (g[0] === key ? ' open' : '') + '><summary>' + esc(g[1]) + '</summary><p>' + esc(g[2]) + '</p></details>'; }).join('') +
+      '<details id="h-aviso"' + (key === 'aviso' ? ' open' : '') + '><summary>Aviso importante</summary><p>Previsões estatísticas automáticas (modelo de Poisson sobre os golos recentes de cada equipa). Não são garantias nem aconselhamento financeiro. A "odd justa" é a odd que o modelo considera equilibrada: só tem valor se a casa de apostas pagar mais do que isso, e o modelo pode estar errado. Lesões, suspensões e onze inicial só entram quando a API os fornece, e a motivação nunca entra. Os mercados de intervalo e HT/FT usam uma divisão fixa de golos por parte, por isso são os menos fiáveis.</p></details>' +
       '<p>Tudo isto é estatística, não promessa. Aposta só o que podes perder.</p></div>';
     o.hidden = false;
     var t = key && document.getElementById('h-' + key); if (t) t.scrollIntoView({ block: 'nearest' });
