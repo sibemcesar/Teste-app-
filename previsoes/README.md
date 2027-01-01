@@ -262,3 +262,5 @@ O aviso legal e a explicação do modelo saíram do fundo da página e passaram 
 O aviso também aparece na caixa de boas-vindas, e o nome do desenvolvedor (Sibem César) aparece nela e no "?".
 
 Os jogos terminados têm agora o botão "Detalhes" (ecrã inteiro no tema Android 16, dentro do cartão no original): mostra o resultado e todos os mercados, com a verde cada opção que aconteceu no jogo (✔) e ✖ nas que falharam.
+
+Nos jogos terminados, o ecrã "Detalhes" tem dois botões na mesma linha: "Probabilidades" (mercados com os que entraram a verde) e "Construção" (as combinações que o construtor sugeriria para o jogo, a verde as que acertaram todas as seleções, com a contagem "x de y entraram").
