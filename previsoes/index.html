@@ -306,6 +306,59 @@
   @media (prefers-reduced-motion:reduce){.nogames .fl,.nogames .sh2,.nogames .zz{animation:none}}
   .day{margin:18px 0 8px;color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
   footer{color:var(--mut);font-size:12px;margin-top:22px;border-top:1px solid var(--line);padding-top:12px}
+
+  /* ---------- Android 16 (Material 3 Expressive): barra de navegação em baixo, barra de topo grande, movimento com mola ---------- */
+  #bnav{display:none}
+  html[data-theme="a16"]{--spring:cubic-bezier(.34,1.56,.64,1);--emph:cubic-bezier(.2,0,0,1);--nav:76px}
+  html[data-theme="a16"] body{padding-bottom:calc(var(--nav) + 24px + env(safe-area-inset-bottom))}
+  html[data-theme="a16"] header{padding-top:calc(22px + env(safe-area-inset-top));padding-bottom:10px;flex-wrap:wrap;row-gap:0}
+  html[data-theme="a16"] header h1{font-size:32px;line-height:1.15;font-weight:600;letter-spacing:-.01em;flex:1 1 100%;order:2;margin-top:6px}
+  html[data-theme="a16"] header small{order:1;margin-left:0;flex:1 1 0;font-size:13px;text-transform:capitalize}
+  html[data-theme="a16"] header #themeBtn,html[data-theme="a16"] header #help{order:1;margin-left:0;width:40px;height:40px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:var(--card);color:var(--tx);font-size:17px}
+  html[data-theme="a16"] header #top,html[data-theme="a16"] header #perf{display:none}
+  html[data-theme="a16"] .days{border-bottom:0;padding:8px 14px 12px}
+  html[data-theme="a16"] .dchip{border:0;background:var(--card);border-radius:18px;min-width:58px;padding:9px 10px;transition:background-color .3s var(--emph),transform .35s var(--spring),border-radius .35s var(--spring)}
+  html[data-theme="a16"] .dchip.on{background:var(--acc);border-radius:26px;transform:translateY(-1px)}
+  html[data-theme="a16"] .dchip.on span,html[data-theme="a16"] .dchip.on b{color:var(--onacc)}
+  html[data-theme="a16"] .srow input{background:var(--card);border:0;height:52px;padding:0 20px;color:var(--tx)}
+  html[data-theme="a16"] .fbtn{background:var(--card);border:0;height:52px;padding:0 20px;color:var(--tx)}
+  html[data-theme="a16"] .fbtn[aria-expanded="true"]{background:var(--sel);color:var(--acc)}
+  html[data-theme="a16"] .card{background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .4s var(--spring),background-color .25s var(--emph)}
+  html[data-theme="a16"] .card:active{transform:scale(.985)}
+  html[data-theme="a16"] summary.lgh{background:var(--bg);border-bottom:0;border-radius:18px;padding:12px 14px;top:86px}
+  html[data-theme="a16"] summary.lgh::after{transition:transform .35s var(--spring);display:inline-block}
+  html[data-theme="a16"] .lnav a{border:0;background:var(--card);padding:8px 14px}
+  html[data-theme="a16"] .tip{box-shadow:none;background:var(--tipbg);border-radius:20px}
+  html[data-theme="a16"] .wbtn,html[data-theme="a16"] .seg button,html[data-theme="a16"] .safebtn{border:0;background:var(--card);color:var(--tx);min-height:40px}
+  html[data-theme="a16"] .wbtn.on,html[data-theme="a16"] .safebtn.on,html[data-theme="a16"] .seg button.on{background:var(--acc);color:var(--onacc)}
+  html[data-theme="a16"] .hov{background:rgba(0,0,0,.55)}
+  html[data-theme="a16"] .hsheet{border:0;border-radius:32px 32px 0 0;background:var(--card)}
+  html[data-theme="a16"] .slip{bottom:calc(var(--nav) + env(safe-area-inset-bottom));border-top:0;border-radius:28px;left:10px;right:10px;background:var(--sel2);box-shadow:0 8px 24px rgba(0,0,0,.45)}
+  html[data-theme="a16"] .toast{bottom:calc(var(--nav) + 24px + env(safe-area-inset-bottom))}
+  html[data-theme="a16"] footer{border-top:0}
+  html[data-theme="a16"] #bnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;height:calc(var(--nav) + env(safe-area-inset-bottom));padding:10px 8px env(safe-area-inset-bottom);background:var(--card);justify-content:space-around;align-items:flex-start;box-shadow:0 -1px 0 rgba(255,255,255,.04)}
+  html[data-theme="a16"] #bnav button{flex:1;max-width:160px;background:none;border:0;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:4px;font:600 12px inherit;padding:0;min-height:0;cursor:pointer}
+  html[data-theme="a16"] #bnav .npill{width:64px;height:32px;border-radius:16px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+  html[data-theme="a16"] #bnav .npill::before{content:'';position:absolute;inset:0;border-radius:16px;background:var(--sel);transform:scaleX(.3);opacity:0;transition:transform .45s var(--spring),opacity .2s ease}
+  html[data-theme="a16"] #bnav button.on .pill::before{transform:none;opacity:1}
+  html[data-theme="a16"] #bnav button.on{color:var(--tx)}
+  html[data-theme="a16"] #bnav svg{position:relative;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .4s var(--spring)}
+  html[data-theme="a16"] #bnav button.on svg{transform:scale(1.12);stroke:var(--acc)}
+  html[data-theme="a16"] #bnav button:active .pill{transform:scale(.92)}
+  @media (prefers-reduced-motion:no-preference){
+    html[data-theme="a16"] #view.enter .card,html[data-theme="a16"] #view.enter .sum,html[data-theme="a16"] #view.enter .pbox,html[data-theme="a16"] #view.enter .lg>summary{animation:a16in .55s var(--spring) both}
+    html[data-theme="a16"] #view.enter .lg .card:nth-child(2){animation-delay:.04s}
+    html[data-theme="a16"] #view.enter .lg .card:nth-child(3){animation-delay:.08s}
+    html[data-theme="a16"] #view.enter .lg .card:nth-child(4){animation-delay:.12s}
+    html[data-theme="a16"] #view.enter .lg .card:nth-child(n+5){animation-delay:.16s}
+    html[data-theme="a16"] .hov:not([hidden]) .hsheet{animation:a16sheet .5s var(--spring)}
+    html[data-theme="a16"] .slip{animation:a16sheet .5s var(--spring)}
+    html[data-theme="a16"] .fpanel:not([hidden]){animation:a16drop .4s var(--spring)}
+    html[data-theme="a16"] details[open]>summary.lgh::after{transform:rotate(0)}
+  }
+  @keyframes a16in{from{opacity:0;transform:translateY(22px) scale(.96)}to{opacity:1;transform:none}}
+  @keyframes a16sheet{from{opacity:.4;transform:translateY(60px)}to{opacity:1;transform:none}}
+  @keyframes a16drop{from{opacity:0;transform:translateY(-10px) scale(.98)}to{opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -341,6 +394,7 @@
   </footer>
 </div>
 
+<nav id="bnav" aria-label="Secções"><button type="button" data-t="home" class="on"><span class="npill"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 5h-5L8 10z"/></svg></span>Jogos</button><button type="button" data-t="top"><span class="npill"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></span>Grandes</button><button type="button" data-t="perf"><span class="npill"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>Desempenho</button></nav>
 <script src="lib/engine.js"></script>
 <script src="lib/modes.js"></script>
 <script>
@@ -759,7 +813,7 @@
       if (safeOn) { var sp = safePick(p); if (sp) b = sp; }
       var cs = null;
       p.groups.forEach(function (g) { if (g.key === 'cs' && g.options[0]) cs = g.options[0]; });
-      tipHtml = '<div class="tip ' + cClass(b.confidence) + '"><span class="pill">' + esc(b.short || b.label) + ': ' + esc(b.pickLabel) +
+      tipHtml = '<div class="tip ' + cClass(b.confidence) + '"><span class="npill">' + esc(b.short || b.label) + ': ' + esc(b.pickLabel) +
         '</span><span class="pct" data-help="chance">' + pct(b.prob) + '</span><span class="odd" data-help="odd" title="Odd justa segundo o modelo (toca para saber mais)">' + oddOf(b.prob) + '</span>' +
         (function () { var k = bkOdd(m.odds, b.id, b.prob); return k ? '<span class="odd bk' + (k.val ? ' val' : '') + '" data-help="casa" title="Odd da casa de apostas' + (m.odds.bk ? ' (' + esc(m.odds.bk) + ')' : '') + '">casa ' + k.v.toFixed(2) + '</span>' : ''; })() + '</div>';
       if (m.finished) {
@@ -1381,6 +1435,20 @@
   showDay(0);
   loadCal().then(function () { if (cache && calBins && calBins.length) render(); });
 })();
+
+  // barra de navegação (tema Android 16): reaproveita os botões de sempre e acompanha o estado deles
+  (function () {
+    var q = function (x) { return document.querySelector(x); }, nav = q('#bnav'), bt = q('#top'), bp = q('#perf');
+    function sync() { var t = bt.classList.contains('on'), p = bp.classList.contains('on'); nav.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === 'top' ? t : b.dataset.t === 'perf' ? p : !t && !p); }); }
+    new MutationObserver(sync).observe(bt, { attributes: true, attributeFilter: ['class'] });
+    new MutationObserver(sync).observe(bp, { attributes: true, attributeFilter: ['class'] });
+    nav.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      var t = b.dataset.t, topO = bt.classList.contains('on'), perfO = bp.classList.contains('on');
+      if (t === 'top' && !topO) bt.click(); else if (t === 'perf' && !perfO) bp.click(); else if (t === 'home') { if (topO) bt.click(); else if (perfO) bp.click(); else window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    });
+    sync();
+  })();
 </script>
 </body>
 </html>

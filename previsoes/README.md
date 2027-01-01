@@ -239,3 +239,6 @@ Em Filtros, ao lado do "Modo seguro": cada jogo mostra a opção de qualquer mer
 O aviso só aparece depois da hora marcada do jogo (nunca antes) e nunca no modo demonstração. Como a API gratuita atrasa os estados, passou a dizer "Deve estar a decorrer" e, passadas ~2 h 15, "Resultado por confirmar" (um jogo adiado ou atrasado pode ficar assim até a API o atualizar).
 
 O tema "Android 16" mantém agora as cores do tema original (escuro); só muda a forma: cantos mais redondos, botões em pílula e letra maior.
+
+### Layout Android 16 (botão ◐)
+O tema agora muda o layout todo: barra de topo grande (título, data, ajuda e tema), barra de navegação em baixo (Jogos, Grandes, Desempenho) com indicador em pílula, dias e botões em formato de pílula, cartões de 28 px e folhas de baixo arredondadas. O boletim e os avisos ficam acima da barra. Animações com efeito de mola: entrada dos cartões em cascata, indicador da barra, dia selecionado, painel de filtros e folhas. Quem tem "reduzir movimento" no telemóvel fica sem animações. As cores são as do tema original.
