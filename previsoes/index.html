@@ -13,7 +13,7 @@
     --sel:#26344d; --sel2:#1d2a41; --pbar:#0f1522; --pfill:#3b5b8f; --slip:#141b2a; --tipbg:#161a22; --warnbg:#3a2f12; --badbg:#3a1a1a; --okfg:#5ee08a; --badfg:#ff7b7b; --draw:#5c6477; --hov:#34405a; --onacc:#0b0d12;
   }
   /* Tema "Android 16" (Material 3 Expressive, claro): tons suaves em camadas, cantos muito redondos, botões em pílula, texto maior */
-  html[data-theme="a16"] body{font-size:16px;letter-spacing:.005em}
+  html[data-theme="a16"] body{font-size:14px}
   html[data-theme="a16"] h1{font-weight:800}
   html[data-theme="a16"] .card,html[data-theme="a16"] .pbox,html[data-theme="a16"] .bbr,html[data-theme="a16"] .banner,html[data-theme="a16"] .welcome{border-radius:28px;border-color:transparent}
   html[data-theme="a16"] .card{padding:16px}
@@ -311,10 +311,12 @@
   #bnav{display:none}
   html[data-theme="a16"]{--spring:cubic-bezier(.34,1.56,.64,1);--emph:cubic-bezier(.2,0,0,1);--nav:76px}
   html[data-theme="a16"] body{padding-bottom:calc(var(--nav) + 24px + env(safe-area-inset-bottom))}
-  html[data-theme="a16"] header{padding-top:calc(22px + env(safe-area-inset-top));padding-bottom:10px;flex-wrap:wrap;row-gap:0}
-  html[data-theme="a16"] header h1{font-size:32px;line-height:1.15;font-weight:600;letter-spacing:-.01em;flex:1 1 100%;order:2;margin-top:6px}
-  html[data-theme="a16"] header small{order:1;margin-left:0;flex:1 1 0;font-size:13px;text-transform:capitalize}
-  html[data-theme="a16"] header #themeBtn,html[data-theme="a16"] header #help{order:1;margin-left:0;width:40px;height:40px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:var(--card);color:var(--tx);font-size:17px}
+  html[data-theme="a16"] header{padding-top:calc(12px + env(safe-area-inset-top));padding-bottom:6px;flex-wrap:nowrap}
+  html[data-theme="a16"] header h1{font-size:20px;line-height:1.2;font-weight:600;flex:0 0 auto;order:1;margin:0}
+  html[data-theme="a16"] header small{order:2;margin-left:auto;flex:0 1 auto;font-size:12px;text-transform:capitalize}
+  html[data-theme="a16"] header #help{order:3;margin-left:0}
+  html[data-theme="a16"] header #themeBtn{order:4;margin-left:0}
+  html[data-theme="a16"] header #themeBtn,html[data-theme="a16"] header #help{width:34px;height:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:var(--card);color:var(--tx);font-size:15px}
   html[data-theme="a16"] header #top,html[data-theme="a16"] header #perf{display:none}
   html[data-theme="a16"] .days{border-bottom:0;padding:8px 14px 12px}
   html[data-theme="a16"] .dchip{border:0;background:var(--card);border-radius:18px;min-width:58px;padding:9px 10px;transition:background-color .3s var(--emph),transform .35s var(--spring),border-radius .35s var(--spring)}
@@ -325,7 +327,7 @@
   html[data-theme="a16"] .fbtn[aria-expanded="true"]{background:var(--sel);color:var(--acc)}
   html[data-theme="a16"] .card{background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .4s var(--spring),background-color .25s var(--emph)}
   html[data-theme="a16"] .card:active{transform:scale(.985)}
-  html[data-theme="a16"] summary.lgh{background:var(--bg);border-bottom:0;border-radius:18px;padding:12px 14px;top:86px}
+  html[data-theme="a16"] summary.lgh{background:var(--bg);border-bottom:0;border-radius:18px;padding:12px 14px;top:64px}
   html[data-theme="a16"] summary.lgh::after{transition:transform .35s var(--spring);display:inline-block}
   html[data-theme="a16"] .lnav a{border:0;background:var(--card);padding:8px 14px}
   html[data-theme="a16"] .tip{box-shadow:none;background:var(--tipbg);border-radius:20px}
