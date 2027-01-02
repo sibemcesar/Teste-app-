@@ -529,6 +529,8 @@
   html[data-theme="a16"] .gph .gpp{background:var(--card2);border-radius:999px;padding:5px 12px}
   html[data-theme="a16"] .gpr{border-radius:20px;padding:10px 14px}
   html[data-theme="a16"] .gp .sh{border:0;background:var(--acc);color:var(--onacc);border-radius:999px;font-weight:700}
+  .gcr{display:flex;flex:0 0 auto}.gcr .crest{width:30px;height:30px;font-size:11px;border:2px solid var(--card2);background:var(--card)}.gcr .crest+.crest{margin-left:-10px}
+  .gpr.won .gcr .crest{border-color:transparent}
 </style>
 </head>
 <body>
@@ -1521,7 +1523,7 @@
       var tp = G.reduce(function (a, c) { return a * c.prob; }, 1), fin = G.every(function (c) { return c.hit === true || c.hit === false; }), ok = fin && G.every(function (c) { return c.hit === true; }), anyOpen = G.some(function (c) { return !c.m.finished; });
       if (fin) { doneG++; if (ok) okG++; }
       return '<div class="gp' + (fin ? (ok ? ' won' : ' lost') : '') + '"><div class="gph"><b>Grupo ' + (gi + 1) + '</b><span>' + N + ' jogos</span><span class="gpp">' + pct(tp) + ' · odd ' + oddOf(tp) + '</span>' + (fin ? '<span class="res ' + (ok ? 'ok' : 'no') + '">' + (ok ? '✔' : '✖') + '</span>' : '') + '</div>' +
-        G.map(function (c) { return '<div class="gpr' + (c.hit === true ? ' won' : '') + '"><div class="t">' + esc(c.m.home.name) + ' vs ' + esc(c.m.away.name) + '<small>' + esc(hhmm(c.m.startingAt)) + ' · ' + esc(c.label) + '</small></div><b>' + pct(c.prob) + '</b>' + (c.hit === true ? '<span class="res ok">✔</span>' : c.hit === false ? '<span class="res no">✖</span>' : '') + '</div>'; }).join('') +
+        G.map(function (c) { return '<div class="gpr' + (c.hit === true ? ' won' : '') + '"><span class="gcr">' + crest(c.m.home) + crest(c.m.away) + '</span><div class="t">' + esc(c.m.home.name) + ' vs ' + esc(c.m.away.name) + '<small>' + esc(hhmm(c.m.startingAt)) + ' · ' + esc(c.label) + '</small></div><b>' + pct(c.prob) + '</b>' + (c.hit === true ? '<span class="res ok">✔</span>' : c.hit === false ? '<span class="res no">✖</span>' : '') + '</div>'; }).join('') +
         (anyOpen ? '<button type="button" class="sh" data-grp="' + gi + '">+ Grupo ao boletim</button>' : '') + '</div>';
     }).join('');
     var sum = '<div class="sum">' + k + (k === 1 ? ' grupo' : ' grupos') + ' de ' + N + ' jogos' + (doneG ? ' · <b>' + okG + ' de ' + doneG + '</b> entraram' : '') + (left.length ? '<p>Ficaram de fora ' + left.length + (left.length === 1 ? ' jogo' : ' jogos') + ' (dicas mais fracas): ' + left.map(function (c) { return esc(c.m.home.name) + ' vs ' + esc(c.m.away.name); }).join(', ') + '.</p>' : '') + '</div>';
