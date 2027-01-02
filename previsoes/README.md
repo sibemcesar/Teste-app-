@@ -264,3 +264,6 @@ O aviso também aparece na caixa de boas-vindas, e o nome do desenvolvedor (Sibe
 Os jogos terminados têm agora o botão "Detalhes" (ecrã inteiro no tema Android 16, dentro do cartão no original): mostra o resultado e todos os mercados, com a verde cada opção que aconteceu no jogo (✔) e ✖ nas que falharam.
 
 Nos jogos terminados, o ecrã "Detalhes" tem dois botões na mesma linha: "Probabilidades" (mercados com os que entraram a verde) e "Construção" (as combinações que o construtor sugeriria para o jogo, a verde as que acertaram todas as seleções, com a contagem "x de y entraram").
+
+### Dias passados mais rápidos
+Os dias já terminados não mudam, por isso ficam guardados no telemóvel (6 horas) e na memória: só a primeira visita descarrega. Depois de mostrar um dia, o aplicativo vai buscar em segundo plano os dois dias anteriores e o seguinte (não o faz com a poupança de dados ligada). Enquanto carrega, aparecem cartões de espaço reservado com animação. Os dias de hoje e futuros carregam sempre do servidor, porque mudam.

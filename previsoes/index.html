@@ -508,6 +508,14 @@
   html[data-theme="a16"] .bcr{border:0;background:var(--card);border-radius:24px;padding:12px 14px;font-size:13px;margin-bottom:8px}
   html[data-theme="a16"] .bcr b{background:var(--card2);color:var(--tx);border-radius:999px;padding:5px 10px;font-size:12px}
   html[data-theme="a16"] .bcr.won{background:var(--okbg)}
+  .sk{position:relative;overflow:hidden;animation:shimmer 1.2s linear infinite,skin .4s ease both}
+  .sk i{position:absolute;border-radius:999px;background:var(--card2);opacity:.7}
+  .sk .a{left:14px;top:14px;width:60px;height:20px}
+  .sk .b{left:14px;right:14px;top:56px;height:44px;border-radius:22px}
+  .sk .c{left:14px;width:45%;bottom:14px;height:16px}
+  .sk .d{right:14px;width:22%;bottom:14px;height:16px}
+  @keyframes skin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  html[data-theme="a16"] .sk{border:0;border-radius:32px;height:170px}
 </style>
 </head>
 <body>
@@ -590,8 +598,12 @@
   }
 
   // ---------- rede ----------
-  function loadDay(dateStr, isPast) {
-    if (DEMO) return Promise.resolve(demoDay(dateStr, isPast));
+  // dias já terminados não mudam: ficam guardados no telemóvel (6 h) e na memória; assim só a primeira vez demora
+  var DAYMEM = {}, DCACHE = 'dias-v1', DTTL = 6 * 3600 * 1000;
+  function dayDone(j) {
+    return !!(j && Array.isArray(j.matches) && j.matches.length && j.matches.every(function (m) { return m.finished || /POSTPON|CANCEL|SUSPEND|AWARD|ABANDON/i.test(String(m.state || '')); }));
+  }
+  function netDay(dateStr) {
     var url = API_BASE ? API_BASE + '/api/previsoes?date=' + dateStr : DATA_BASE + dateStr + '.json';
     return fetch(url, { cache: 'no-store' }).then(function (r) {
       if (r.status === 404) return { date: dateStr, matches: [], missing: true }; // o gerador ainda não criou o ficheiro deste dia
@@ -601,6 +613,36 @@
       if (!j || !Array.isArray(j.matches)) throw new Error('resposta inválida');
       return j;
     });
+  }
+  function loadDay(dateStr, isPast) {
+    if (DEMO) return Promise.resolve(demoDay(dateStr, isPast));
+    if (API_BASE) return netDay(dateStr);
+    if (DAYMEM[dateStr]) return Promise.resolve(DAYMEM[dateStr]);
+    var key = DATA_BASE + dateStr + '.json', past = dateStr < utcDay(0), hasC = past && typeof caches !== 'undefined';
+    var read = hasC ? caches.open(DCACHE).then(function (c) { return c.match(key); }).then(function (r) {
+      if (!r || Date.now() - Number(r.headers.get('x-at') || 0) > DTTL) return null;
+      return r.json();
+    }).catch(function () { return null; }) : Promise.resolve(null);
+    return read.then(function (hit) {
+      if (hit && dayDone(hit)) { DAYMEM[dateStr] = hit; return hit; }
+      return netDay(dateStr).then(function (j) {
+        if (past && dayDone(j)) {
+          DAYMEM[dateStr] = j;
+          if (hasC) caches.open(DCACHE).then(function (c) { return c.put(key, new Response(JSON.stringify(j), { headers: { 'x-at': String(Date.now()), 'content-type': 'application/json' } })); }).catch(function () {});
+        }
+        return j;
+      });
+    });
+  }
+  // depois de mostrar um dia, vai buscar em segundo plano os dias passados vizinhos
+  function prefetchDays(back) {
+    if (DEMO || API_BASE) return;
+    try { if (navigator.connection && navigator.connection.saveData) return; } catch (e) {}
+    clearTimeout(prefetchDays.t);
+    prefetchDays.t = setTimeout(function () {
+      var list = [back + 1, back + 2, back - 1].filter(function (b) { return b > 0 && b <= 30; }).map(utcDay).filter(function (d) { return !DAYMEM[d] && (!ACT || ACT[d] > 0); });
+      list.reduce(function (pr, d) { return pr.then(function () { return loadDay(d, true).catch(function () {}); }); }, Promise.resolve());
+    }, 800);
   }
 
   // ---------- UI ----------
@@ -1198,7 +1240,7 @@
     });
   }
 
-  var SKEL = '<div class="ld"><span class="spin"></span>A carregar…</div><div class="sk"></div><div class="sk"></div>';
+  var SKEL = '<div class="ld"><span class="spin"></span>A carregar…</div>' + [150, 150, 150, 150].map(function (h, i) { return '<div class="sk" style="animation-delay:0s,' + (i * 0.12) + 's"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i></div>'; }).join('');
   function enter() { var v = $('#view'); v.classList.add('enter'); clearTimeout(enter.t); enter.t = setTimeout(function () { v.classList.remove('enter'); }, 1100); }
   function showDay(back, keepWin, btn) {
     if (!keepWin) win = 0;
@@ -1211,7 +1253,7 @@
       return (win > 0 && !past ? loadWindow() : loadDay(date, past)).then(function (d) {
         if (current !== back) return; // entretanto escolheste outro dia
         cache = { back: back, d: d };
-        enter(); render();
+        enter(); render(); prefetchDays(back);
       }).catch(fail).then(function () { topbar(false); });
     };
     if (btn) withBusy(btn, go); else go();
