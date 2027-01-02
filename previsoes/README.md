@@ -267,3 +267,5 @@ Nos jogos terminados, o ecrã "Detalhes" tem dois botões na mesma linha: "Proba
 
 ### Dias passados mais rápidos
 Os dias já terminados não mudam, por isso ficam guardados no telemóvel (6 horas) e na memória: só a primeira visita descarrega. Depois de mostrar um dia, o aplicativo vai buscar em segundo plano os dois dias anteriores e o seguinte (não o faz com a poupança de dados ligada). Enquanto carrega, aparecem cartões de espaço reservado com animação. Os dias de hoje e futuros carregam sempre do servidor, porque mudam.
+
+As construções dos jogos terminados só são calculadas quando tocas em "Construção" dentro dos detalhes (com um "A calcular…" curto), e não ao abrir o dia.

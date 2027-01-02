@@ -891,6 +891,28 @@
     });
   }
 
+  // construções dos jogos terminados: só se calculam quando o utilizador toca em "Construção"
+  function doneBuildHtml(mid) {
+    var e = byId[mid]; if (!e) return '';
+    var m = e.m, p = e.p, hitMap = {}, bh = '', nIn = 0, nAll = 0;
+    p.groups.forEach(function (g) { (g.options || []).forEach(function (o) { hitMap[o.id] = o.hit; }); });
+    if (window.Engine && p.v === 2 && p.xg) {
+      try {
+        var sg = window.Engine.comboSuggest(bbJoint(m.id), 3, bbX(m.id)), lb = '';
+        sg.forEach(function (c) {
+          var st = c.ids.map(function (id) { return hitMap[id]; }), ok = st.every(function (x) { return x === true; }), bad = st.some(function (x) { return x === false; });
+          if (!ok && !bad) return;
+          nAll++; if (ok) nIn++;
+          if (c.band !== lb) { bh += '<div class="grp">' + esc(c.bandLabel) + '</div>'; lb = c.band; }
+          bh += '<div class="bcr' + (ok ? ' won' : '') + '"><span class="t">' + c.labels.map(function (l) { return esc(nm(m, l)); }).join(' + ') + '</span><b>' + pct(c.prob) + ' · ' + oddOf(c.prob) + '</b><span class="res ' + (ok ? 'ok' : 'no') + '">' + (ok ? '✔' : '✖') + '</span></div>';
+        });
+      } catch (err) { bh = ''; }
+    }
+    if (!bh) return '<p class="note">Não há construções calculadas para este jogo.</p>';
+    return '<p class="note">Construções sugeridas para este jogo: <b>' + nIn + ' de ' + nAll + '</b> entraram. A verde, as que acertaram todas as seleções.</p>' + bh;
+  }
+  window.A16DoneBuild = doneBuildHtml;
+
   // ---------- boletim: junta uma escolha de cada jogo (jogos diferentes são independentes) ----------
   var SL = [], slOpen = false;
   try { var sv = JSON.parse(localStorage.getItem('prev_slip') || '[]'); if (Array.isArray(sv)) SL = sv.filter(function (x) { return x && x.mid != null && x.prob > 0 && new Date(x.start).getTime() > Date.now(); }); } catch (e) {}
@@ -1006,26 +1028,10 @@
         // jogo terminado: só o resultado e se a dica acertou (as probabilidades são para os jogos por acontecer)
         tipHtml += '<div class="conf">' + (m.preGame ? '<span>registada antes do jogo</span>' : '<span>calculada depois do jogo</span>') + resMark(b.hit) + '</div>';
         var gf = groupsHtml(p, null);
-        var hitMap = {}; p.groups.forEach(function (g) { (g.options || []).forEach(function (o) { hitMap[o.id] = o.hit; }); });
-        var bh = '', nIn = 0, nAll = 0;
-        if (window.Engine && p.v === 2 && p.xg) {
-          byId[m.id] = { m: m, p: p };
-          try {
-            var sg = window.Engine.comboSuggest(bbJoint(m.id), 3, bbX(m.id)), lb = '';
-            sg.forEach(function (c) {
-              var st = c.ids.map(function (id) { return hitMap[id]; }), ok = st.every(function (x) { return x === true; }), bad = st.some(function (x) { return x === false; });
-              if (!ok && !bad) return;
-              nAll++; if (ok) nIn++;
-              if (c.band !== lb) { bh += '<div class="grp">' + esc(c.bandLabel) + '</div>'; lb = c.band; }
-              bh += '<div class="bcr' + (ok ? ' won' : '') + '"><span class="t">' + c.labels.map(function (l) { return esc(nm(m, l)); }).join(' + ') + '</span><b>' + pct(c.prob) + ' · ' + oddOf(c.prob) + '</b><span class="res ' + (ok ? 'ok' : 'no') + '">' + (ok ? '✔' : '✖') + '</span></div>';
-            });
-          } catch (e) { bh = ''; }
-        }
-        if (!bh) bh = '<p class="note">Não há construções calculadas para este jogo.</p>';
-        else bh = '<p class="note">Construções sugeridas para este jogo: <b>' + nIn + ' de ' + nAll + '</b> entraram. A verde, as que acertaram todas as seleções.</p>' + bh;
+        byId[m.id] = { m: m, p: p };
         rows = '<details class="dt"><summary class="btn">Detalhes</summary><div class="seg2"><button type="button" data-tp="prob" class="on">Probabilidades</button><button type="button" data-tp="build">Construção</button></div>' +
           '<div class="tp" data-p="prob"><div class="dtx"><div class="conf"><span>' + (m.preGame ? 'Previsão registada antes do jogo' : 'Previsão calculada depois do jogo') + '</span></div></div><p class="note">A verde, tudo o que aconteceu no jogo (as opções que acertaram). Probabilidade · odd justa (1 ÷ probabilidade); ✔ acertou, ✖ falhou.</p>' + gf.html + '</div>' +
-          '<div class="tp" data-p="build" hidden>' + bh + '</div></details>';
+          '<div class="tp" data-p="build" data-bmid="' + esc(m.id) + '" hidden></div></details>';
       } else {
         var dx = '';
         if (m.absent) dx += '<div class="note" style="margin:0">' + (m.absent.src === 'xi' ? 'Fora do onze confirmado (entre os mais valiosos)' : 'Ausentes (lesão ou suspensão)') + (m.absent.h.length ? ' · ' + esc(m.home.name) + ': ' + esc(m.absent.h.join(', ')) : '') + (m.absent.a.length ? ' · ' + esc(m.away.name) + ': ' + esc(m.absent.a.join(', ')) : '') + '</div>';
@@ -1711,7 +1717,10 @@
     var b = e.target.closest && e.target.closest('.seg2 button'); if (!b) return;
     var root = b.closest('.seg2').parentNode;
     root.querySelectorAll('.seg2 button').forEach(function (x) { x.classList.toggle('on', x === b); });
-    root.querySelectorAll('.tp').forEach(function (x) { x.hidden = x.dataset.p !== b.dataset.tp; });
+    root.querySelectorAll('.tp').forEach(function (x) {
+      x.hidden = x.dataset.p !== b.dataset.tp;
+      if (!x.hidden && x.dataset.bmid && !x.dataset.done && window.A16DoneBuild) { x.dataset.done = '1'; x.innerHTML = '<div class="ld"><span class="spin"></span>A calcular…</div>'; setTimeout(function () { x.innerHTML = window.A16DoneBuild(x.dataset.bmid); }, 30); }
+    });
   });
 </script>
 </body>
