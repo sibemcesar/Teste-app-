@@ -271,3 +271,5 @@ Os dias já terminados não mudam, por isso ficam guardados no telemóvel (6 hor
 As construções dos jogos terminados só são calculadas quando tocas em "Construção" dentro dos detalhes (com um "A calcular…" curto), e não ao abrir o dia.
 
 `scripts/construcao.js` testa as construções sugeridas contra os jogos terminados (só previsões guardadas antes do jogo): compara a chance prevista com a real por faixa, por número de seleções e por mercado. Demora cerca de 4 minutos.
+
+`scripts/detalhes_vies.js [janela] [encolhimento]` testa se olhar para os detalhes dos jogos passados de cada equipa (o que entrou e o que não, em relação ao previsto) melhora a previsão seguinte. Resultado (2027-01-02): não ajuda; com resíduos recentes das equipas a previsão piora ou fica igual.
