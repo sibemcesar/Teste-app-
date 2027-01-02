@@ -273,3 +273,6 @@ As construções dos jogos terminados só são calculadas quando tocas em "Const
 `scripts/construcao.js` testa as construções sugeridas contra os jogos terminados (só previsões guardadas antes do jogo): compara a chance prevista com a real por faixa, por número de seleções e por mercado. Demora cerca de 4 minutos.
 
 `scripts/detalhes_vies.js [janela] [encolhimento]` testa se olhar para os detalhes dos jogos passados de cada equipa (o que entrou e o que não, em relação ao previsto) melhora a previsão seguinte. Resultado (2027-01-02): não ajuda; com resíduos recentes das equipas a previsão piora ou fica igual.
+
+### Dividir em grupos (Filtros)
+Em Filtros, "Dividir em grupos": 2 a 2, 3 a 3, 4 a 4 ou 5 a 5. Os jogos do dia (com a dica do modo escolhido, ou a dica normal) são divididos em grupos do mesmo tamanho, equilibrados (cada grupo leva dicas mais fortes e mais fracas, por isso as chances dos grupos ficam parecidas). Cada grupo mostra a chance de acertar tudo e a odd justa, e tem o botão "+ Grupo ao boletim". Os jogos que sobram (dicas mais fracas) ficam de fora e são listados. Nos dias passados mostra quais grupos entraram (✔/✖). "Sem grupos" volta à lista normal.

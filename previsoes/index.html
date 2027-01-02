@@ -516,6 +516,19 @@
   .sk .d{right:14px;width:22%;bottom:14px;height:16px}
   @keyframes skin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
   html[data-theme="a16"] .sk{border:0;border-radius:32px;height:170px}
+  #grpRow{display:flex;flex-wrap:wrap;gap:6px}
+  .gp{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:12px}
+  .gp.won{border-color:var(--ok)}.gp.lost{opacity:.85}
+  .gph{display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:8px}.gph span{color:var(--mut)}.gph .gpp{margin-left:auto;color:var(--tx);font-weight:700}
+  .gpr{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;font-size:13px;background:var(--card2);margin-bottom:6px}
+  .gpr .t{flex:1;min-width:0}.gpr small{display:block;color:var(--mut);font-size:12px}
+  .gpr.won{background:rgba(53,208,127,.16)}
+  .gp .sh{width:100%;margin-top:4px;min-height:40px}
+  html[data-theme="a16"] .gp{border:0;border-radius:28px;padding:16px}
+  html[data-theme="a16"] .gp.won{background:var(--okbg)}
+  html[data-theme="a16"] .gph .gpp{background:var(--card2);border-radius:999px;padding:5px 12px}
+  html[data-theme="a16"] .gpr{border-radius:20px;padding:10px 14px}
+  html[data-theme="a16"] .gp .sh{border:0;background:var(--acc);color:var(--onacc);border-radius:999px;font-weight:700}
 </style>
 </head>
 <body>
@@ -538,6 +551,8 @@
       </div>
       <div class="fl">Dicas</div>
       <button type="button" class="safebtn" id="safeBtn">Modo seguro</button> <button type="button" class="safebtn" id="riskBtn">Modo arriscado</button> <button type="button" class="safebtn" id="totalBtn">Modo total</button><div id="safe" class="note" hidden>Cada jogo mostra a opção mais fácil de acontecer (a chance já é corrigida pelo histórico), só de golos e resultado, sem os "mais de 0,5" e com chance até 90%. Nos jogos já terminados acertou cerca de 86%, com odd à volta de 1,17.</div><div id="total" class="note" hidden>Cada jogo mostra uma opção de qualquer mercado (golos, partes, margem, intervalo/final, escanteios, cartões...), com chance até 85% e sem os "mais de 0,5". Varia de mercado de jogo para jogo e nunca repete o mercado do Modo seguro. Nos jogos já terminados acertou cerca de 77%, com odd à volta de 1,26.</div><div id="risk" class="note" hidden>Cada jogo mostra uma opção, de qualquer mercado (1.ª e 2.ª parte, margem, intervalo/final, escanteios, cartões...), com chance entre 30% e 45%: a odd justa fica à volta de 2,2 a 3,3, mais alta do que a dica normal, mas falha mais de metade das vezes. Nos jogos já terminados acertou cerca de 4 em 10.</div>
+      <div class="fl">Dividir em grupos</div>
+      <div id="grpRow"><button type="button" class="safebtn on" data-g="0">Sem grupos</button> <button type="button" class="safebtn" data-g="2">2 a 2</button> <button type="button" class="safebtn" data-g="3">3 a 3</button> <button type="button" class="safebtn" data-g="4">4 a 4</button> <button type="button" class="safebtn" data-g="5">5 a 5</button></div><div id="grpNote" class="note" hidden>Os jogos do dia são divididos em grupos do mesmo tamanho, cada um com uma dica por jogo (a do Modo escolhido, ou a dica normal). Assim, se um grupo falhar, os outros podem entrar. Os grupos ficam equilibrados: cada um tem dicas mais fortes e mais fracas. Ficam de fora os jogos que sobram, com as dicas mais fracas.</div>
     </div></div>
   <div id="welcome" class="welcome" hidden></div>
   <div id="banner"></div>
@@ -1219,6 +1234,7 @@
     var act = [];
     if (win > 0) act.push('Em ' + win + 'h');
     if (safeOn) act.push(riskOn ? 'Modo arriscado' : totalOn ? 'Modo total' : 'Modo seguro');
+    if (grpN) act.push('Grupos de ' + grpN);
     var cn = Object.keys(CONF).filter(function (k) { return CONF[k]; }), cname = { 'c-alta': 'verde', 'c-media': 'amarelo', 'c-baixa': 'vermelho' };
     if (cn.length < 3) act.push('Cor: ' + cn.map(function (k) { return cname[k]; }).join('+'));
     var open = !$('#fpanel').hidden;
@@ -1484,6 +1500,34 @@
     var l = liveInfo(m);
     return l ? (l.wait ? '<span class="wait">' + l.label + '</span>' : '<span class="live"><i></i>' + l.label + '</span>') : '';
   }
+  // ---------- dividir os jogos do dia em grupos de N jogos (2 a 2, 3 a 3…) ----------
+  var grpN = 0, GRPS = [];
+  function groupsView(ms, past) {
+    var picks = [];
+    ms.forEach(function (m) {
+      var p = norm(m.prediction); if (!p || !p.best) return;
+      var pk = safeOn ? (safePick(p) || p.best) : p.best;
+      picks.push({ m: m, label: (pk.short ? pk.short + ': ' : '') + pk.pickLabel, prob: pk.prob, hit: m.finished ? pk.hit : null });
+    });
+    var N = grpN, k = Math.floor(picks.length / N);
+    if (!k) return '<div class="empty" style="padding:22px 10px">Só há ' + picks.length + (picks.length === 1 ? ' jogo' : ' jogos') + ' com dica neste dia; não chega para um grupo de ' + N + '.</div>';
+    picks.sort(function (a, b) { return b.prob - a.prob; });
+    var use = picks.slice(0, k * N), left = picks.slice(k * N);
+    GRPS = []; for (var g = 0; g < k; g++) GRPS.push([]);
+    use.forEach(function (c, i) { var r = Math.floor(i / k), pos = i % k; GRPS[r % 2 ? k - 1 - pos : pos].push(c); }); // distribuição em "cobra": grupos equilibrados
+    var okG = 0, doneG = 0;
+    var h = GRPS.map(function (G, gi) {
+      G.sort(function (a, b) { return String(a.m.startingAt).localeCompare(String(b.m.startingAt)); });
+      var tp = G.reduce(function (a, c) { return a * c.prob; }, 1), fin = G.every(function (c) { return c.hit === true || c.hit === false; }), ok = fin && G.every(function (c) { return c.hit === true; }), anyOpen = G.some(function (c) { return !c.m.finished; });
+      if (fin) { doneG++; if (ok) okG++; }
+      return '<div class="gp' + (fin ? (ok ? ' won' : ' lost') : '') + '"><div class="gph"><b>Grupo ' + (gi + 1) + '</b><span>' + N + ' jogos</span><span class="gpp">' + pct(tp) + ' · odd ' + oddOf(tp) + '</span>' + (fin ? '<span class="res ' + (ok ? 'ok' : 'no') + '">' + (ok ? '✔' : '✖') + '</span>' : '') + '</div>' +
+        G.map(function (c) { return '<div class="gpr' + (c.hit === true ? ' won' : '') + '"><div class="t">' + esc(c.m.home.name) + ' vs ' + esc(c.m.away.name) + '<small>' + esc(hhmm(c.m.startingAt)) + ' · ' + esc(c.label) + '</small></div><b>' + pct(c.prob) + '</b>' + (c.hit === true ? '<span class="res ok">✔</span>' : c.hit === false ? '<span class="res no">✖</span>' : '') + '</div>'; }).join('') +
+        (anyOpen ? '<button type="button" class="sh" data-grp="' + gi + '">+ Grupo ao boletim</button>' : '') + '</div>';
+    }).join('');
+    var sum = '<div class="sum">' + k + (k === 1 ? ' grupo' : ' grupos') + ' de ' + N + ' jogos' + (doneG ? ' · <b>' + okG + ' de ' + doneG + '</b> entraram' : '') + (left.length ? '<p>Ficaram de fora ' + left.length + (left.length === 1 ? ' jogo' : ' jogos') + ' (dicas mais fracas): ' + left.map(function (c) { return esc(c.m.home.name) + ' vs ' + esc(c.m.away.name); }).join(', ') + '.</p>' : '') + '</div>';
+    return sum + h;
+  }
+
   function render() {
     if (!cache) return;
     var back = cache.back, d = cache.d, date = utcDay(back), past = back > 0;
@@ -1528,6 +1572,7 @@
         else if (rec.t) html += '<div class="sum">Calculadas depois dos jogos: <b>' + rec.ok + '/' + rec.t + '</b> (' + Math.round(100 * rec.ok / rec.t) +
           '%)<p>Mostram como o modelo teria ido; não são dicas publicadas antes do jogo.</p></div>';
       }
+      if (grpN) { $('#view').innerHTML = html + groupsView(d.matches, past); return; }
       // agrupa por liga: "Os meus jogos" (equipas favoritas) primeiro, depois ligas favoritas, depois as com jogos por acontecer, depois por nome
       var favM = past ? [] : d.matches.filter(function (m) { return FAV.t[m.home.name] || FAV.t[m.away.name]; });
       var byLeague = {}, ccOf = {};
@@ -1590,9 +1635,10 @@
       var tm0 = topPicks().filter(function (c) { return String(c.m.id) === tro.getAttribute('data-topen'); })[0];
       if (tm0) { var tmp = document.createElement('div'); tmp.innerHTML = card(tm0.m); var dd = tmp.querySelector('details.dt'); if (dd) { window.A16Detail(dd); return; } }
     }
-    var t0 = ev.target.closest && ev.target.closest('[data-favl],[data-favt],[data-share],[data-slip],[data-tslip],[data-tn],[data-tlvl],[data-tadd]');
+    var t0 = ev.target.closest && ev.target.closest('[data-favl],[data-favt],[data-share],[data-slip],[data-tslip],[data-tn],[data-tlvl],[data-tadd],[data-grp]');
     if (t0) {
       ev.preventDefault();
+      if (t0.hasAttribute('data-grp')) { var gg = GRPS[+t0.getAttribute('data-grp')] || []; gg.forEach(function (c) { if (!c.m.finished) slipSet(c.m, c.label, c.prob); }); toast('Grupo adicionado ao boletim'); return; }
       if (t0.hasAttribute('data-tslip')) {
         var tid = t0.getAttribute('data-tslip'), tc = topPicks().filter(function (c) { return String(c.m.id) === tid; })[0]; if (!tc) return;
         if (slipHas(tid)) { SL = SL.filter(function (x) { return String(x.mid) !== tid; }); saveSlip(); slipRender(); } else topSlip(tc);
@@ -1625,6 +1671,12 @@
   welcome();
   $('#fbtn').addEventListener('click', function () {
     var o = $('#fpanel').hidden; $('#fpanel').hidden = !o; $('#fbtn').setAttribute('aria-expanded', o ? 'true' : 'false'); markFilters();
+  });
+  $('#grpRow').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-g]'); if (!b) return;
+    grpN = +b.getAttribute('data-g');
+    Array.prototype.forEach.call(this.querySelectorAll('[data-g]'), function (x) { x.classList.toggle('on', x === b); });
+    $('#grpNote').hidden = !grpN; markFilters(); render();
   });
   $('#safeBtn').addEventListener('click', function () { var b = this; withBusy(b, function () { riskOn = false; totalOn = false; safeOn = !safeOn; safeRender(); return (safeOn ? loadCal() : Promise.resolve()).then(render); }); });
   $('#riskBtn').addEventListener('click', function () { var b = this; withBusy(b, function () { totalOn = false; riskOn = !riskOn; safeOn = riskOn; safeRender(); return (safeOn ? loadCal() : Promise.resolve()).then(render); }); });
